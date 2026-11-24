@@ -95,7 +95,10 @@ add(
 
 // ── 5. credentials present locally, and not expiring soon ─────
 const envPath = join(ROOT, ".env");
-const envNames = existsSync(envPath)
+// Annotated: without it the ?? [] branch is never[], so .includes(string)
+// is a type error - and this file is type-checked by the build now that it
+// is in git.
+const envNames: string[] = existsSync(envPath)
   ? (readFileSync(envPath, "utf8").match(/^[A-Z_]+(?==)/gm) ?? [])
   : [];
 const needed = ["ZR_API_KEY", "ZR_TENANT_ID", "ECOTRACK_TOKEN", "ADMIN_KEY", "DATABASE_URL"];
