@@ -132,6 +132,8 @@ export async function describeRouting(): Promise<{
   enabled: boolean;
   scope: string;
   carrierIfOff: CarrierId;
+  /** The raw list, for a screen that has to draw a checkbox per wilaya. */
+  wilayas: string[] | "all";
 }> {
   const { enabled, wilayas } = await load();
   const scope =
@@ -142,5 +144,10 @@ export async function describeRouting(): Promise<{
         : wilayas.size === 0
           ? "no wilayas listed yet, so still everything on Ecotrack"
           : `${wilayas.size} wilaya(s): ${Array.from(wilayas).sort().join(", ")}`;
-  return { enabled, scope, carrierIfOff: "ecotrack" };
+  return {
+    enabled,
+    scope,
+    carrierIfOff: "ecotrack",
+    wilayas: wilayas === "all" ? "all" : Array.from(wilayas).sort(),
+  };
 }

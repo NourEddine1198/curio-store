@@ -1,6 +1,6 @@
 import { ecotrackCarrier } from "./ecotrack-adapter";
 import { zrexpressCarrier } from "./zrexpress-adapter";
-import { carrierForExistingParcel, carrierForWilaya } from "./routing";
+import { carrierForExistingParcel, carrierForWilaya, NEVER_ZR_WILAYAS } from "./routing";
 import { resolveDesk, resolveHome, zrOfficeExists } from "./zr-territories";
 import type { Carrier, CarrierId, DetailsResult, InfoResult, ParcelDetail, TrackingInfo } from "./types";
 
@@ -50,6 +50,43 @@ export interface CarrierChoice {
 }
 
 /**
+ * WHICH COURIER WAS THIS ORDER PROMISED TO?
+ *
+ * The stamp written at checkout wins. Re-deciding by wilaya here is what
+ * made the brake dangerous: an order taken while Oran was on ZR carries a
+ * ZR office name and hub id, and handing that to Ecotrack - which addresses
+ * a parcel by commune NAME - prints a counter that does not exist on the
+ * label. Pulling the brake would not have restored the old state, it would
+ * have created a third, broken one. So the brake decides where NEW orders
+ * go; orders already taken keep the courier they were promised to.
+ *
+ * Two exceptions, both deliberate:
+ *   - no stamp at all means the order predates this column, so Ecotrack -
+ *     the only courier we had then. It must NOT be re-decided by wilaya:
+ *     an old unshipped Oran order carries an Ecotrack office commune, and
+ *     the day Oran moves to ZR that name may happen to resolve to a ZR
+ *     counter, sending the box somewhere the customer never chose. Every
+ *     order taken from now on carries a stamp, so this branch only ever
+ *     covers orders older than the deploy;
+ *   - a stamp can never beat NEVER_ZR_WILAYAS. ZR has no rate and no office
+ *     in Illizi, Tindouf, Bordj Badji Mokhtar or Djanet, so a stamp saying
+ *     otherwise is corruption, not instruction.
+ */
+function intendedCarrier(order: {
+  wilayaCode: string;
+  carrier?: string | null;
+}): CarrierId {
+  const stamped = carrierForExistingParcel(order);
+  if (
+    stamped === "zrexpress" &&
+    NEVER_ZR_WILAYAS.has(String(order.wilayaCode ?? "").trim().padStart(2, "0"))
+  ) {
+    return "ecotrack";
+  }
+  return stamped;
+}
+
+/**
  * THE ONE TO USE WHEN SHIPPING A REAL ORDER.
  *
  * `carrierForNewParcel` only knows the wilaya. This also checks that ZR can
@@ -69,8 +106,10 @@ export async function carrierForOrder(order: {
   officeCommune?: string | null;
   officeHubId?: string | null;
   wilayaName?: string | null;
+  /** Stamped when the order was placed. See intendedCarrier below. */
+  carrier?: string | null;
 }): Promise<CarrierChoice> {
-  const picked = await carrierForWilaya(order.wilayaCode);
+  const picked = intendedCarrier(order);
   if (picked === "ecotrack") return { carrier: ecotrackCarrier, fellBack: false };
 
   // An order that already carries a chosen ZR office needs no name matching —

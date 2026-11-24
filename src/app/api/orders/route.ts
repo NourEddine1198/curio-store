@@ -8,8 +8,8 @@ import { signUpsellToken } from "@/lib/upsell-token";
 import { moveStock, availableUnits } from "@/lib/stock";
 import { sendPurchaseToMeta } from "@/lib/meta-capi";
 import { resolveDefaultAgentId } from "@/lib/agent-routing";
-import { carrierForWilaya } from "@/lib/carrier/routing";
 import { zrOfficeExists, resolveDesk } from "@/lib/carrier/zr-territories";
+import { ecotrackDeskExists } from "@/lib/carrier/ecotrack-territories";
 import { priceDelivery } from "@/lib/carrier/pricing";
 import { cleanSplit, offerMismatch, splitNote } from "@/lib/rakibni";
 
@@ -536,44 +536,6 @@ export async function POST(request: NextRequest) {
       return await reject("office_missing", "اختار المكتب لي تحب تستلم منه");
     }
 
-    // ── The office must belong to the courier that is live RIGHT NOW ──
-    //
-    // The checkout fetches its office list from /api/delivery, but a page
-    // opened before we switched a wilaya still holds the old courier's
-    // offices. Posting one of those creates a parcel nobody can deliver —
-    // and the two networks barely overlap: in Constantine, Bordj Bou
-    // Arreridj and In Salah, NOT ONE Ecotrack office exists on ZR.
-    //
-    // So we re-check at save time. This is the real safety net; no amount
-    // of cache tuning can catch a page that was already open.
-    if (deliveryType === "OFFICE") {
-      const liveCarrier = await carrierForWilaya(normalizedWilayaCode);
-      if (liveCarrier === "zrexpress") {
-        // Two ways a stop-desk order can be valid on ZR:
-        //   1. it carries a hub id the customer picked from ZR's live list, or
-        //   2. its commune resolves to a ZR office.
-        //
-        // Requiring (1) outright was a serious mistake: the four live checkout
-        // pages send only a commune, so the first wilaya switched would have
-        // rejected EVERY stop-desk order from them, and re-picking could not
-        // help because the page has no hub id to send. Accept either, and only
-        // refuse when neither works.
-        const hub = typeof officeHubId === "string" ? officeHubId.trim() : "";
-        const byHub = hub ? zrOfficeExists(normalizedWilayaCode, hub) : false;
-        const byCommune = !byHub && resolveDesk(normalizedWilayaCode, String(officeCommune)).ok;
-
-        if (!byHub && !byCommune) {
-          // Darija, via the voice guide: no blame, no mention of couriers or
-          // anything technical, and it echoes the field's own label so it
-          // reads like the same voice rather than a system error.
-          return await reject(
-            "office_stale",
-            "المكاتب تبدلو. عاود اختار المكتب لي تحب تستلم منه."
-          );
-        }
-      }
-    }
-
     if (!items || !Array.isArray(items) || items.length === 0) {
       return await reject("items_empty", "لازم تختار منتج واحد على الأقل");
     }
@@ -602,6 +564,59 @@ export async function POST(request: NextRequest) {
 
     if (!deliveryPrice || deliveryPrice === 0) {
       return await reject("wilaya_no_price", "التوصيل غير متوفر لهذه الولاية حاليا");
+    }
+
+    // ── The office must belong to the courier that is live RIGHT NOW ──
+    //
+    // The checkout fetches its office list from /api/delivery, but a page
+    // opened before we switched a wilaya still holds the old courier's
+    // offices. Posting one of those creates a parcel nobody can deliver —
+    // and the two networks barely overlap: in Constantine, Bordj Bou
+    // Arreridj and In Salah, NOT ONE Ecotrack office exists on ZR.
+    //
+    // So we re-check at save time. This is the real safety net; no amount
+    // of cache tuning can catch a page that was already open.
+    //
+    // It runs AFTER pricing on purpose: priced.carrier is the ONE carrier
+    // decision this request makes, and the same value is checked here,
+    // charged below and stamped on the order. Asking carrierForWilaya() a
+    // second time would let a 60-second cache expiry inside a single request
+    // price an order as Ecotrack and stamp it as ZR.
+    if (deliveryType === "OFFICE") {
+      if (priced.carrier === "zrexpress") {
+        // Two ways a stop-desk order can be valid on ZR:
+        //   1. it carries a hub id the customer picked from ZR's live list, or
+        //   2. its commune resolves to a ZR office.
+        //
+        // Requiring (1) outright was a serious mistake: the four live checkout
+        // pages send only a commune, so the first wilaya switched would have
+        // rejected EVERY stop-desk order from them, and re-picking could not
+        // help because the page has no hub id to send. Accept either, and only
+        // refuse when neither works.
+        const hub = typeof officeHubId === "string" ? officeHubId.trim() : "";
+        const byHub = hub ? zrOfficeExists(normalizedWilayaCode, hub) : false;
+        const byCommune = !byHub && resolveDesk(normalizedWilayaCode, String(officeCommune)).ok;
+
+        if (!byHub && !byCommune) {
+          // Darija, via the voice guide: no blame, no mention of couriers or
+          // anything technical, and it echoes the field's own label so it
+          // reads like the same voice rather than a system error.
+          return await reject(
+            "office_stale",
+            "المكاتب تبدلو. عاود اختار المكتب لي تحب تستلم منه."
+          );
+        }
+      } else if (!ecotrackDeskExists(normalizedWilayaCode, String(officeCommune))) {
+        // The same net, facing the other way. Pull the brake on a wilaya and
+        // every page still open is holding ZR’s offices — names Ecotrack has
+        // never heard of, which it would print on a label as a commune.
+        // Checked against delivery.json, the list the dropdown is built from,
+        // so this can never refuse an office we actually offered.
+        return await reject(
+          "office_stale",
+          "المكاتب تبدلو. عاود اختار المكتب لي تحب تستلم منه."
+        );
+      }
     }
 
     // --- Look up products and check stock (READ-ONLY — no decrement) ---
@@ -765,6 +780,16 @@ export async function POST(request: NextRequest) {
         customerPhone2: phone2 || null,
         wilayaCode: normalizedWilayaCode,
         wilayaName: wilaya.name,
+        // WHICH COURIER OWNS THIS ORDER. Decided once, here, and never
+        // re-decided. It used to be worked out again at shipping time, which
+        // meant an order taken while Oran was on ZR - carrying a ZR office
+        // name and hub id - would be handed to Ecotrack the moment the brake
+        // was pulled, and Ecotrack prints that office name on the label as a
+        // commune. The two networks share nothing at all in Constantine,
+        // Bordj Bou Arreridj and In Salah, so the box would go to a counter
+        // that does not exist. The brake now governs only orders not yet
+        // taken, which is the only thing it can safely govern.
+        carrier: priced.carrier,
         deliveryType,
         commune: deliveryType === "HOME" ? commune.trim() : null,
         address: deliveryType === "HOME" ? address.trim() : null,
