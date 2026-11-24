@@ -32,6 +32,22 @@ export function toCourierAr(carrier?: string | null): string {
   return carrier === "zrexpress" ? "لـ ZR" : "لإيكوتراك";
 }
 
+/**
+ * The line that says an order meant for ZR had to go to Ecotrack instead.
+ *
+ * carrierForOrder has always worked this out and set `fellBack` - and
+ * nothing has ever read it. A parcel quietly changing courier between the
+ * order and the label is exactly the kind of thing that must leave a mark:
+ * she needs to know which dashboard to look in, and we need to know which
+ * addresses still have no ZR equivalent.
+ *
+ * Appended to the timeline line the ship step already writes, so it costs
+ * no extra write and cannot fail on its own.
+ */
+export function fellBackNoteAr(reason?: string | null): string {
+  return ` · تنبيه: كان مقرّر مع ZR — العنوان ما خدمش عندهم، راح مع إيكوتراك${reason ? ` (${reason})` : ""}`;
+}
+
 /** «من إيكوتراك» / «من ZR» */
 export function fromCourierAr(carrier?: string | null): string {
   return `من ${courierNameAr(carrier)}`;

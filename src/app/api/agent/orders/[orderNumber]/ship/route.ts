@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { carrierForOrder } from "@/lib/carrier";
-import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { courierNameAr, toCourierAr, fellBackNoteAr } from "@/lib/courier-name";
 
 // ZR's bulk throttle can hold a request 6.5s before the call even starts.
 // On the default budget the function dies with the parcel already created
@@ -83,9 +83,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await db.orderEvent.create({
       data: {
         orderId: order.id, kind: "status", status: "SHIPPED", actor: agentName,
-        note: result.trackingCode
-          ? `${courierNameAr(choice.carrier.id)} — ${result.trackingCode}`
-          : courierNameAr(choice.carrier.id),
+        note:
+          (result.trackingCode
+            ? `${courierNameAr(choice.carrier.id)} — ${result.trackingCode}`
+            : courierNameAr(choice.carrier.id)) +
+          (choice.fellBack ? fellBackNoteAr(choice.reason) : ""),
       },
     });
 

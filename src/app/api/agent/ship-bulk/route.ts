@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder } from "@/lib/agent-guard";
 import { carrierForOrder, getCarrier } from "@/lib/carrier";
-import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { courierNameAr, toCourierAr, fellBackNoteAr } from "@/lib/courier-name";
 import type { CarrierId, CreateResult, OrderWithItems } from "@/lib/carrier";
 
 // POST /api/agent/ship-bulk { orderNumbers: number[] }
@@ -55,6 +55,10 @@ export async function POST(request: NextRequest) {
   const results: Row[] = [];
   // Which courier takes each order, decided once, up front.
   const groups = new Map<CarrierId, OrderWithItems[]>();
+  // Which of them were meant for ZR and could not go. The grouping below
+  // keeps only the courier it settled on, so this is the one place the
+  // fallback is still known.
+  const fellBack = new Map<string, string>();
 
   // ── pass 1: every reason an order cannot go, before anything is sent ──
   for (const num of nums) {
@@ -74,6 +78,7 @@ export async function POST(request: NextRequest) {
       if (order.trackingCode) { results.push({ orderNumber: num, ok: false, error: "عندو كود تتبع من قبل" }); continue; }
 
       const choice = await carrierForOrder(order);
+      if (choice.fellBack) fellBack.set(order.id, choice.reason ?? "");
       const list = groups.get(choice.carrier.id);
       if (list) list.push(order as OrderWithItems);
       else groups.set(choice.carrier.id, [order as OrderWithItems]);
@@ -148,9 +153,11 @@ export async function POST(request: NextRequest) {
         await db.orderEvent.create({
           data: {
             orderId: o.id, kind: "status", status: "SHIPPED", actor: agentName,
-            note: r.trackingCode
-              ? `${courierNameAr(carrierId)} — ${r.trackingCode}`
-              : courierNameAr(carrierId),
+            note:
+              (r.trackingCode
+                ? `${courierNameAr(carrierId)} — ${r.trackingCode}`
+                : courierNameAr(carrierId)) +
+              (fellBack.has(o.id) ? fellBackNoteAr(fellBack.get(o.id)) : ""),
           },
         });
         results.push({ orderNumber: o.orderNumber, ok: true, trackingCode: r.trackingCode });
