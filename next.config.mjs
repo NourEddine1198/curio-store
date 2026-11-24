@@ -17,6 +17,7 @@ const NOINDEX_PATHS = [
   "/dashboard",
   "/finance",
   "/analytics",
+  "/split",
 ];
 
 const nextConfig = {

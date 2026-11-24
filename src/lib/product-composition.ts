@@ -17,6 +17,16 @@ export const COMPOSITION: Record<string, GameKind[]> = {
   "roubla-dlala-pack": ["roubla", "dlala"],
   "eid-2026-bundle": ["roubla", "other"],   // legacy: Roubla + Goul
   "goul-bla-matgoul": ["other"],
+  // ركّبني: one box per world. Costed as "other" (print.default) until the
+  // finance engine learns the ركّبني box cost of its own.
+  "rakibni-algeria": ["other"],
+  "rakibni-animals": ["other"],
+  "rakibni-vehicles": ["other"],
+  "rakibni-set-gift": ["other", "other", "other"],
+  "rakibni-set": ["other", "other", "other"],
+  "rakibni-duo-algeria-animals": ["other", "other"],
+  "rakibni-duo-algeria-vehicles": ["other", "other"],
+  "rakibni-duo-animals-vehicles": ["other", "other"],
 };
 
 export const DEFAULT_COMPOSITION: GameKind[] = ["other"];
@@ -51,6 +61,14 @@ export function countGames(
 export const PHYSICAL: Record<string, Record<string, number>> = {
   "roubla-dlala-pack": { roubla: 1, dlala: 1 },
   "eid-2026-bundle": { roubla: 1, "goul-bla-matgoul": 1 },   // legacy
+  // ركّبني sets are boxes from the three world counters, never stock of their
+  // own. Same collection at two prices (the two pages of the launch test),
+  // plus page B's three two-world pairs. See lib/rakibni.ts.
+  "rakibni-set-gift": { "rakibni-algeria": 1, "rakibni-animals": 1, "rakibni-vehicles": 1 },
+  "rakibni-set": { "rakibni-algeria": 1, "rakibni-animals": 1, "rakibni-vehicles": 1 },
+  "rakibni-duo-algeria-animals": { "rakibni-algeria": 1, "rakibni-animals": 1 },
+  "rakibni-duo-algeria-vehicles": { "rakibni-algeria": 1, "rakibni-vehicles": 1 },
+  "rakibni-duo-animals-vehicles": { "rakibni-animals": 1, "rakibni-vehicles": 1 },
 };
 
 /** Which real products one unit of this product takes off the shelf. */
