@@ -8,6 +8,9 @@ import { signUpsellToken } from "@/lib/upsell-token";
 import { moveStock, availableUnits } from "@/lib/stock";
 import { sendPurchaseToMeta } from "@/lib/meta-capi";
 import { resolveDefaultAgentId } from "@/lib/agent-routing";
+import { carrierForWilaya } from "@/lib/carrier/routing";
+import { zrOfficeExists, resolveDesk } from "@/lib/carrier/zr-territories";
+import { priceDelivery } from "@/lib/carrier/pricing";
 
 // ─── Validation helpers ──────────────────────────────────
 
@@ -426,6 +429,7 @@ export async function POST(request: NextRequest) {
       address,
       officeName,
       officeCommune,
+      officeHubId,  // ZR's own id for the exact office chosen. Null on Ecotrack.
       couponCode,
       notes,
       // Traffic source — sent by the site from the URL of the visitor's first
@@ -527,6 +531,44 @@ export async function POST(request: NextRequest) {
       return await reject("office_missing", "اختار المكتب لي تحب تستلم منه");
     }
 
+    // ── The office must belong to the courier that is live RIGHT NOW ──
+    //
+    // The checkout fetches its office list from /api/delivery, but a page
+    // opened before we switched a wilaya still holds the old courier's
+    // offices. Posting one of those creates a parcel nobody can deliver —
+    // and the two networks barely overlap: in Constantine, Bordj Bou
+    // Arreridj and In Salah, NOT ONE Ecotrack office exists on ZR.
+    //
+    // So we re-check at save time. This is the real safety net; no amount
+    // of cache tuning can catch a page that was already open.
+    if (deliveryType === "OFFICE") {
+      const liveCarrier = await carrierForWilaya(normalizedWilayaCode);
+      if (liveCarrier === "zrexpress") {
+        // Two ways a stop-desk order can be valid on ZR:
+        //   1. it carries a hub id the customer picked from ZR's live list, or
+        //   2. its commune resolves to a ZR office.
+        //
+        // Requiring (1) outright was a serious mistake: the four live checkout
+        // pages send only a commune, so the first wilaya switched would have
+        // rejected EVERY stop-desk order from them, and re-picking could not
+        // help because the page has no hub id to send. Accept either, and only
+        // refuse when neither works.
+        const hub = typeof officeHubId === "string" ? officeHubId.trim() : "";
+        const byHub = hub ? zrOfficeExists(normalizedWilayaCode, hub) : false;
+        const byCommune = !byHub && resolveDesk(normalizedWilayaCode, String(officeCommune)).ok;
+
+        if (!byHub && !byCommune) {
+          // Darija, via the voice guide: no blame, no mention of couriers or
+          // anything technical, and it echoes the field's own label so it
+          // reads like the same voice rather than a system error.
+          return await reject(
+            "office_stale",
+            "المكاتب تبدلو. عاود اختار المكتب لي تحب تستلم منه."
+          );
+        }
+      }
+    }
+
     if (!items || !Array.isArray(items) || items.length === 0) {
       return await reject("items_empty", "لازم تختار منتج واحد على الأقل");
     }
@@ -543,10 +585,17 @@ export async function POST(request: NextRequest) {
       return await reject("wilaya_unavailable", "الولاية غير متوفرة للتوصيل");
     }
 
-    const deliveryPrice =
-      deliveryType === "HOME" ? wilaya.homePrice : wilaya.officePrice;
+    // Priced by whichever courier is actually carrying this wilaya today, via
+    // the same function the checkout dropdown uses. The Wilaya table is the
+    // Ecotrack price and stays the fallback — so nothing changes until a
+    // wilaya is deliberately switched to ZR.
+    const priced = await priceDelivery(normalizedWilayaCode, deliveryType, {
+      home: wilaya.homePrice,
+      office: wilaya.officePrice,
+    });
+    const deliveryPrice = priced.price;
 
-    if (deliveryPrice === 0) {
+    if (!deliveryPrice || deliveryPrice === 0) {
       return await reject("wilaya_no_price", "التوصيل غير متوفر لهذه الولاية حاليا");
     }
 
@@ -703,6 +752,17 @@ export async function POST(request: NextRequest) {
         address: deliveryType === "HOME" ? address.trim() : null,
         officeName: deliveryType === "OFFICE" ? (officeName || null) : null,
         officeCommune: deliveryType === "OFFICE" ? officeCommune : null,
+        // Only ever store something that looks like a ZR hub id AND belongs to
+        // this wilaya. It is unvalidated input that later becomes a parcel's
+        // address with no further check, so a stray value posted today would
+        // become an unchecked destination the day the wilaya switches.
+        officeHubId:
+          deliveryType === "OFFICE" &&
+          typeof officeHubId === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(officeHubId.trim()) &&
+          zrOfficeExists(normalizedWilayaCode, officeHubId.trim())
+            ? officeHubId.trim()
+            : null,
         deliveryPrice,
         subtotal,
         total,

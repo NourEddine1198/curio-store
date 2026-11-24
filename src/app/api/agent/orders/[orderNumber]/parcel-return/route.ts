@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { POST_SHIP_ACTIVE } from "@/lib/order-status";
-import { askParcelReturn } from "@/lib/ecotrack";
+import { carrierHolding } from "@/lib/carrier";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -25,12 +26,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const order = await db.order.findUnique({
       where: { orderNumber: num },
-      select: { id: true, status: true, trackingCode: true, assignedAgentId: true },
+      select: { id: true, status: true, trackingCode: true, carrier: true, assignedAgentId: true },
     });
     if (!order) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 });
     if (!ownsOrder(agent.id, order)) return notMine();
     if (!order.trackingCode) {
-      return NextResponse.json({ error: "هذا الطلب ما عندوش كولي في إيكوتراك" }, { status: 400 });
+      return NextResponse.json({ error: `هذا الطلب ما عندوش كولي في ${courierNameAr(order.carrier)}` }, { status: 400 });
     }
     // Same lock as parcel-edit: only a parcel actually in flight. An order
     // that was cancelled or marked duplicate can still hold a stale tracking
@@ -45,7 +46,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const body = await request.json().catch(() => ({}));
     const why = typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : "";
 
-    const result = await askParcelReturn(order.trackingCode);
+    // On Ecotrack this sends the parcel back. On ZR it opens a «Demande de
+    // retour» claim — their hub drives the actual return, so this is an ASK,
+    // not a done deal. Check the claim's state before telling a customer.
+    const who = courierNameAr(order.carrier);
+    const result = await carrierHolding(order).askParcelReturn(order.trackingCode);
     if (!result.success) {
       // Log the refusal — otherwise "Ecotrack said no" and "nobody tried"
       // look identical on the timeline, which is exactly how the confirmed
@@ -53,7 +58,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await db.orderEvent.create({
         data: {
           orderId: order.id, kind: "system", actor: agentName,
-          note: `فشل طلب الإرجاع من إيكوتراك — ${result.error || "سبب غير معروف"}`,
+          note: `فشل طلب الإرجاع من ${who} — ${result.error || "سبب غير معروف"}`,
         },
       });
       return NextResponse.json({ error: result.error || "فشل طلب الإرجاع" }, { status: 502 });
@@ -62,11 +67,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await db.orderEvent.create({
       data: {
         orderId: order.id, kind: "system", actor: agentName,
-        note: `طلبنا الإرجاع من إيكوتراك${why ? ` — ${why}` : ""}`,
+        note:
+          `طلبنا الإرجاع من ${who}${why ? ` — ${why}` : ""}` +
+          (result.warning ? ` ⚠️ ${result.warning}` : ""),
       },
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, warning: result.warning ?? null });
   } catch (error) {
     console.error("POST /api/agent/orders/[n]/parcel-return error:", error);
     return NextResponse.json({ error: "صار مشكل في طلب الإرجاع" }, { status: 500 });

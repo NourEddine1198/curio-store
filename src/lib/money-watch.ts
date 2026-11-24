@@ -25,7 +25,11 @@ interface Finding {
   theirs: number;
   delivered: boolean;
   fee: number;
+  /** Which dashboard the person reading the alert has to open. */
+  carrier: "ecotrack" | "zrexpress";
 }
+
+const CARRIER_NAME = { ecotrack: "Ecotrack", zrexpress: "ZR Express" } as const;
 
 const seenKey = (f: Finding) => `watch.seen.${f.kind}.${f.trackingCode}`;
 
@@ -43,7 +47,7 @@ export async function runMoneyWatch(opts: { notify?: boolean } = {}): Promise<Wa
 
   const parcels = await db.parcelTracking.findMany({
     select: {
-      trackingCode: true, montant: true, tarifLivraison: true, globalStatus: true,
+      trackingCode: true, montant: true, tarifLivraison: true, globalStatus: true, carrier: true,
       order: { select: { orderNumber: true, customerName: true, total: true } },
     },
   });
@@ -53,6 +57,8 @@ export async function runMoneyWatch(opts: { notify?: boolean } = {}): Promise<Wa
     if (!p.order) continue;
     const delivered = (p.globalStatus || "").toLowerCase().normalize("NFD")
       .replace(/[̀-ͯ]/g, "").startsWith("livre");
+    // Null carrier = older than the ZR migration, which can only be Ecotrack.
+    const carrier = p.carrier === "zrexpress" ? ("zrexpress" as const) : ("ecotrack" as const);
 
     // Zero is the dangerous one: the box leaves and the driver is told to
     // collect nothing at all.
@@ -60,7 +66,7 @@ export async function runMoneyWatch(opts: { notify?: boolean } = {}): Promise<Wa
       findings.push({
         kind: "zero_amount", trackingCode: p.trackingCode,
         orderNumber: p.order.orderNumber, customerName: p.order.customerName,
-        ours: p.order.total, theirs: 0, delivered, fee: p.tarifLivraison,
+        ours: p.order.total, theirs: 0, delivered, fee: p.tarifLivraison, carrier,
       });
       continue;
     }
@@ -69,7 +75,7 @@ export async function runMoneyWatch(opts: { notify?: boolean } = {}): Promise<Wa
       findings.push({
         kind: "short_amount", trackingCode: p.trackingCode,
         orderNumber: p.order.orderNumber, customerName: p.order.customerName,
-        ours: p.order.total, theirs: p.montant, delivered, fee: p.tarifLivraison,
+        ours: p.order.total, theirs: p.montant, delivered, fee: p.tarifLivraison, carrier,
       });
     }
   }
@@ -91,16 +97,22 @@ export async function runMoneyWatch(opts: { notify?: boolean } = {}): Promise<Wa
       if (f.kind === "zero_amount") {
         return f.delivered
           ? `• ${who} — DELIVERED and the courier collected 0 DA. Our books say ${f.ours.toLocaleString()}. We still owe ${f.fee} delivery. Gone.`
-          : `• ${who} — parcel is set to collect 0 DA, our books say ${f.ours.toLocaleString()}. NOT delivered yet — fix the amount in Ecotrack now.`;
+          : `• ${who} — parcel is set to collect 0 DA, our books say ${f.ours.toLocaleString()}. NOT delivered yet — fix the amount in ${CARRIER_NAME[f.carrier]} now.`;
       }
       return `• ${who} — courier collects ${f.theirs.toLocaleString()}, our books say ${f.ours.toLocaleString()} (${(f.theirs - f.ours).toLocaleString()})${f.delivered ? " — already delivered" : " — not delivered yet, still fixable"}`;
     });
 
-    const fixable = fresh.filter((f) => !f.delivered).length;
+    const stillOut = fresh.filter((f) => !f.delivered);
+    const fixable = stillOut.length;
+    // Name only the dashboards that actually hold one of these. "Go fix it in
+    // Ecotrack" sends someone hunting for a ZR parcel in the wrong account.
+    const fixIn =
+      Array.from(new Set(stillOut.map((f) => CARRIER_NAME[f.carrier]))).join(" / ") ||
+      "the courier dashboard";
     const text =
       `💸 Curio — money about to walk out the door\n\n` +
       lines.join("\n") +
-      `\n\n${fixable > 0 ? `${fixable} of these are NOT delivered yet — you can still fix the amount in the Ecotrack dashboard.` : "All of these have already been delivered."}` +
+      `\n\n${fixable > 0 ? `${fixable} of these are NOT delivered yet — you can still fix the amount in ${fixIn}.` : "All of these have already been delivered."}` +
       `\n\nSeen on /finance under "orders where the courier and our books disagree".`;
 
     telegram = telegramConfigured() ? await sendTelegram(text) : false;

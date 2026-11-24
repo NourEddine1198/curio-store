@@ -1,0 +1,1674 @@
+{
+ "_meta": {
+  "purpose": "Ecotrack pickup points, as the LIVE checkout shows them today.",
+  "generated": "2026-11-23",
+  "source": "DELIVERY_DATA in website/frontend/assets/custom-code.js",
+  "note": "Ecotrack addresses a parcel by commune NAME, so hubId is null here. Delete this file the day Ecotrack is retired."
+ },
+ "wilayas": {
+  "10": {
+   "code": "10",
+   "name": "10 - البويرة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Bouira",
+     "nameAr": null,
+     "commune": "Bouira",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770780702"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "11": {
+   "code": "11",
+   "name": "11 - تمنراست",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Tamanrasset",
+     "nameAr": null,
+     "commune": "Tamanrasset",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770780713"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "12": {
+   "code": "12",
+   "name": "12 - تبسة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Tébessa",
+     "nameAr": null,
+     "commune": "Tebessa",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770507961"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "13": {
+   "code": "13",
+   "name": "13 - تلمسان",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Maghnia",
+     "nameAr": null,
+     "commune": "Maghnia",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770845020"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Tlemcen",
+     "nameAr": null,
+     "commune": "Tlemcen",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770451113"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "14": {
+   "code": "14",
+   "name": "14 - تيارت",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Tiaret",
+     "nameAr": null,
+     "commune": "Tiaret",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770750979"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "15": {
+   "code": "15",
+   "name": "15 - تيزي وزو",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Tizi Ouzou",
+     "nameAr": null,
+     "commune": "Tizi Ouzou",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0795006815"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Azazga",
+     "nameAr": null,
+     "commune": "Tizi Ouzou",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770898601"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Tizi Ouzou Nouvelle Ville",
+     "nameAr": null,
+     "commune": "Tizi Ouzou",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0563009791"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Boghni",
+     "nameAr": null,
+     "commune": "Boghni",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0563009792"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "16": {
+   "code": "16",
+   "name": "16 - الجزائر",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Alger Ain Naadja",
+     "nameAr": null,
+     "commune": "Djasr Kasentina",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770531704"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Draria",
+     "nameAr": null,
+     "commune": "Draria",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0771110157",
+      "0770808759"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Ain Benian",
+     "nameAr": null,
+     "commune": "Ain Benian",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770530775"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Bab El Oued",
+     "nameAr": null,
+     "commune": "Bab El Oued",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770845062"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Sacré Coeur",
+     "nameAr": null,
+     "commune": "Alger Centre",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770898643"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Reghaia",
+     "nameAr": null,
+     "commune": "Reghaia",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770012586"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Eucalyptus",
+     "nameAr": null,
+     "commune": "Les Eucalyptus",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770163989"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Dely Brahim",
+     "nameAr": null,
+     "commune": "Dely Ibrahim",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770530923"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Oued Smar",
+     "nameAr": null,
+     "commune": "Oued Smar",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770118225"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Cheraga",
+     "nameAr": null,
+     "commune": "Cheraga",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0563009787"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Alger Kouba",
+     "nameAr": null,
+     "commune": "Kouba",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770486105"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "17": {
+   "code": "17",
+   "name": "17 - الجلفة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Djelfa",
+     "nameAr": null,
+     "commune": "Djelfa",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770753611"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Djelfa - Ain Oussera",
+     "nameAr": null,
+     "commune": "Ain Oussera",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770953266"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "18": {
+   "code": "18",
+   "name": "18 - جيجل",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Jijel",
+     "nameAr": null,
+     "commune": "Jijel",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770976207"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "19": {
+   "code": "19",
+   "name": "19 - سطيف",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Sétif - El Eulma",
+     "nameAr": null,
+     "commune": "El Eulma",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770521261"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Ain Azel",
+     "nameAr": null,
+     "commune": "Ain Azel",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770899367"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Sétif - Cité Bouaroua",
+     "nameAr": null,
+     "commune": "Setif",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770898787"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Sétif El Hidab",
+     "nameAr": null,
+     "commune": "Setif",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770751080",
+      "0771823802"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Sétif - Ain Oulmene",
+     "nameAr": null,
+     "commune": "Ain Oulmane",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770751081"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "20": {
+   "code": "20",
+   "name": "20 - سعيدة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Saïda",
+     "nameAr": null,
+     "commune": "Saida",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770751017"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "21": {
+   "code": "21",
+   "name": "21 - سكيكدة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Skikda",
+     "nameAr": null,
+     "commune": "Skikda",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770451085"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "22": {
+   "code": "22",
+   "name": "22 - سيدي بلعباس",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Telagh",
+     "nameAr": null,
+     "commune": "Telagh",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770164534"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Sidi Bel Abbès",
+     "nameAr": null,
+     "commune": "Sidi Bel Abbes",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770486538"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "23": {
+   "code": "23",
+   "name": "23 - عنابة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Annaba",
+     "nameAr": null,
+     "commune": "Annaba",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0561869178",
+      "0770451061"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Annaba El Bouni",
+     "nameAr": null,
+     "commune": "El Bouni",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770773406",
+      "0770336039"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "24": {
+   "code": "24",
+   "name": "24 - قالمة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Guelma",
+     "nameAr": null,
+     "commune": "Guelma",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0772421972",
+      "0770520817"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "25": {
+   "code": "25",
+   "name": "25 - قسنطينة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Constantine - Ali Mendjeli",
+     "nameAr": null,
+     "commune": "El Khroub",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770911838"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Constantine - Sidi Mebrouk",
+     "nameAr": null,
+     "commune": "Didouche Mourad",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770797329"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "26": {
+   "code": "26",
+   "name": "26 - المدية",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Médéa",
+     "nameAr": null,
+     "commune": "Medea",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770797168",
+      "0770091207"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "27": {
+   "code": "27",
+   "name": "27 - مستغانم",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Mostaganem 2",
+     "nameAr": null,
+     "commune": "Mostaganem",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770845070"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Mostaganem",
+     "nameAr": null,
+     "commune": "Hadjadj",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770371420"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "28": {
+   "code": "28",
+   "name": "28 - المسيلة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station M'Sila New",
+     "nameAr": null,
+     "commune": "M'sila",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770164280"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station M'Sila",
+     "nameAr": null,
+     "commune": "M'Sila",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Boussaâda",
+     "nameAr": null,
+     "commune": "Bou Saada",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0778979623"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "29": {
+   "code": "29",
+   "name": "29 - معسكر",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Mascara - Sig",
+     "nameAr": null,
+     "commune": "Sig",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770797163"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Mascara",
+     "nameAr": null,
+     "commune": "Mascara",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770775964"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "30": {
+   "code": "30",
+   "name": "30 - ورقلة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Ouargla",
+     "nameAr": null,
+     "commune": "Ouargla",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0661186606"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Ouargla - Hassi Messaoud",
+     "nameAr": null,
+     "commune": "Hassi Messaoud",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0674273120"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "31": {
+   "code": "31",
+   "name": "31 - وهران",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Oran Es Senia (Maraval)",
+     "nameAr": null,
+     "commune": "Es Senia",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770898647",
+      "0770898629"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Oran - Hai Sabah",
+     "nameAr": null,
+     "commune": "Bir El Djir",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770753696"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Oran Khemisti",
+     "nameAr": null,
+     "commune": "Mers El Kebir",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770163993",
+      "0770164228"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Oran Gambetta",
+     "nameAr": null,
+     "commune": "Oran",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770911476"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "32": {
+   "code": "32",
+   "name": "32 - البيض",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station El Bayadh",
+     "nameAr": null,
+     "commune": "El Bayadh",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0675265384"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "33": {
+   "code": "33",
+   "name": "33 - إليزي",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Illizi",
+     "nameAr": null,
+     "commune": "Illizi",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0791917907"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station In Amenas",
+     "nameAr": null,
+     "commune": "In Amenas",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0658305407"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "34": {
+   "code": "34",
+   "name": "34 - برج بوعريريج",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Bordj Bou Arreridj",
+     "nameAr": null,
+     "commune": "Bordj Bou Arreridj",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0675553122"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "35": {
+   "code": "35",
+   "name": "35 - بومرداس",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Boumerdès",
+     "nameAr": null,
+     "commune": "Boumerdes",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770912531",
+      "0770898605"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Bordj Menaiel",
+     "nameAr": null,
+     "commune": "Bordj Menaiel",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770772556"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Dellys",
+     "nameAr": null,
+     "commune": "Dellys",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770912056"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "36": {
+   "code": "36",
+   "name": "36 - الطارف",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station El Tarf",
+     "nameAr": null,
+     "commune": "El Tarf",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station El Tarf New",
+     "nameAr": null,
+     "commune": "El Tarf",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0652668097",
+      "0770936164"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "38": {
+   "code": "38",
+   "name": "38 - تيسمسيلت",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Tissemsilt",
+     "nameAr": null,
+     "commune": "Tissemsilt",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0672852152"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "39": {
+   "code": "39",
+   "name": "39 - الوادي",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station El Oued",
+     "nameAr": null,
+     "commune": "El Oued",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0654707097",
+      "0770771833"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "40": {
+   "code": "40",
+   "name": "40 - خنشلة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Khenchela",
+     "nameAr": null,
+     "commune": "Khenchela",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770521072"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "41": {
+   "code": "41",
+   "name": "41 - سوق أهراس",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Souk Ahras",
+     "nameAr": null,
+     "commune": "Souk Ahras",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770776689"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "42": {
+   "code": "42",
+   "name": "42 - تيبازة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Koléa",
+     "nameAr": null,
+     "commune": "Kolea",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770912305"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Tipaza",
+     "nameAr": null,
+     "commune": "Tipaza",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770797338"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Hadjout",
+     "nameAr": null,
+     "commune": "Hadjout",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770807997"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "43": {
+   "code": "43",
+   "name": "43 - ميلة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Chelghoum Laïd",
+     "nameAr": null,
+     "commune": "Chelghoum Laid",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770898639"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Mila",
+     "nameAr": null,
+     "commune": "Mila",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770738712"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "44": {
+   "code": "44",
+   "name": "44 - عين الدفلى",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Aïn Defla",
+     "nameAr": null,
+     "commune": "Ain Defla",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770780589"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "45": {
+   "code": "45",
+   "name": "45 - النعامة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Naâma - Mechria",
+     "nameAr": null,
+     "commune": "Mecheria",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0668426646"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "46": {
+   "code": "46",
+   "name": "46 - عين تموشنت",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Aïn Témouchent - Beni Saf",
+     "nameAr": null,
+     "commune": "Beni Saf",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770797349"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Aïn Témouchent",
+     "nameAr": null,
+     "commune": "Ain Temouchent",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770868817"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "47": {
+   "code": "47",
+   "name": "47 - غرداية",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Ghardaïa",
+     "nameAr": null,
+     "commune": "Ghardaia",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770531062",
+      "0770531289"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "48": {
+   "code": "48",
+   "name": "48 - غليزان",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Oued Rhiou",
+     "nameAr": null,
+     "commune": "Oued Rhiou",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770899295"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Relizane",
+     "nameAr": null,
+     "commune": "Relizane",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770783044"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "51": {
+   "code": "51",
+   "name": "51 - أولاد جلال",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Ouled Djellal",
+     "nameAr": null,
+     "commune": "Ouled Djellal",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0550576439",
+      "0555132822"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "53": {
+   "code": "53",
+   "name": "53 - عين صالح",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station In Salah",
+     "nameAr": null,
+     "commune": "In Salah",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0670152552",
+      "0554006696"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "55": {
+   "code": "55",
+   "name": "55 - تقرت",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Touggourt",
+     "nameAr": null,
+     "commune": "Touggourt",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770999634",
+      "0697052872"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "56": {
+   "code": "56",
+   "name": "56 - جانت",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Djanet",
+     "nameAr": null,
+     "commune": "Djanet",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0698502737"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Djanet New",
+     "nameAr": null,
+     "commune": "Djanet",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0698502737"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "57": {
+   "code": "57",
+   "name": "57 - المغير",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station El M'Ghair",
+     "nameAr": null,
+     "commune": "El M'ghair",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770898640"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "01": {
+   "code": "01",
+   "name": "01 - أدرار",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Adrar",
+     "nameAr": null,
+     "commune": "Adrar",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0660709353"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "02": {
+   "code": "02",
+   "name": "02 - الشلف",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Chlef",
+     "nameAr": null,
+     "commune": "Chlef",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770511166",
+      "0670675881"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "03": {
+   "code": "03",
+   "name": "03 - الأغواط",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Laghouat",
+     "nameAr": null,
+     "commune": "Laghouat",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Laghouat New",
+     "nameAr": null,
+     "commune": "Laghouat",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770953193"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "04": {
+   "code": "04",
+   "name": "04 - أم البواقي",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Oum El Bouaghi",
+     "nameAr": null,
+     "commune": "Oum El Bouaghi",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0660877228",
+      "0660128008"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Ain Fekroune",
+     "nameAr": null,
+     "commune": "Ain Fekroune",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Aïn M'lila",
+     "nameAr": null,
+     "commune": "Ain M'lila",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770531702"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "05": {
+   "code": "05",
+   "name": "05 - باتنة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Batna - Cité El Amrani",
+     "nameAr": null,
+     "commune": "Oued Chaaba",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770531028"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Batna",
+     "nameAr": null,
+     "commune": "Batna",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770637788",
+      "0770518901"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "06": {
+   "code": "06",
+   "name": "06 - بجاية",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Béjaïa - Akbou",
+     "nameAr": null,
+     "commune": "Akbou",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0550295278",
+      "0770807317"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Béjaïa",
+     "nameAr": null,
+     "commune": "Bejaia",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0560250529",
+      "0770753564"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station El Kseur",
+     "nameAr": null,
+     "commune": "El Kseur",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0560817050"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "07": {
+   "code": "07",
+   "name": "07 - بسكرة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Biskra",
+     "nameAr": null,
+     "commune": "Biskra",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770522149"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "08": {
+   "code": "08",
+   "name": "08 - بشار",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Béchar",
+     "nameAr": null,
+     "commune": "Bechar",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0671559677"
+     ],
+     "coordinates": null
+    }
+   ]
+  },
+  "09": {
+   "code": "09",
+   "name": "09 - البليدة",
+   "ar": null,
+   "offices": [
+    {
+     "hubId": null,
+     "name": "Station Blida - Boufarik",
+     "nameAr": null,
+     "commune": "Boufarik",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0770808317"
+     ],
+     "coordinates": null
+    },
+    {
+     "hubId": null,
+     "name": "Station Blida",
+     "nameAr": null,
+     "commune": "Blida",
+     "address": null,
+     "postalCode": null,
+     "hours": null,
+     "phone": [
+      "0784602779",
+      "0770967048"
+     ],
+     "coordinates": null
+    }
+   ]
+  }
+ }
+}

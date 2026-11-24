@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
-import { fetchTrackingsInfo, fetchParcelDetails, type EcotrackTrackingInfo, type ParcelDetail } from "@/lib/ecotrack";
+import { carrierForExistingParcel, fetchParcelDetailsFor, fetchTrackingsInfoFor } from "@/lib/carrier";
+import { mapZrStatus } from "@/lib/carrier/zr-status";
+import type { TrackingInfo as EcotrackTrackingInfo, ParcelDetail } from "@/lib/carrier";
 import { triageParcel } from "@/lib/suivi";
 import { POST_SHIP_ACTIVE, SHIP_RANK, type StatusKey } from "@/lib/order-status";
 
@@ -100,14 +102,20 @@ export interface TrackingSyncReport {
 // committed and must not be rolled back by a cache miss.
 // ─────────────────────────────────────────────────────────────
 async function cacheParcels(
-  orders: { id: string; trackingCode: string | null; shippedAt?: Date | null }[],
+  orders: { id: string; trackingCode: string | null; carrier?: string | null; shippedAt?: Date | null }[],
   report: TrackingSyncReport
 ): Promise<void> {
   const trackings = orders.map((o) => o.trackingCode!).filter(Boolean);
   if (!trackings.length) return;
 
-  const res = await fetchParcelDetails(trackings);
-  if (!res.ok) return;
+  // Split by courier — this batch can hold both during the migration.
+  const res = await fetchParcelDetailsFor(orders);
+  // Same reasoning as the status pass: one courier failing must not throw
+  // away the other's answers. Cache what came back and note the failure.
+  if (!res.ok) {
+    console.error("suivi cache: a courier read failed —", res.error);
+    if (!Object.keys(res.parcels).length) return;
+  }
 
   const byTracking = new Map(orders.map((o) => [o.trackingCode!, o]));
 
@@ -116,6 +124,11 @@ async function cacheParcels(
     const t = triageParcel(p, new Date(), src?.shippedAt ?? null);
     const data = {
       orderId: src?.id ?? null,
+      // Stamp WHOSE word `status` is. Derived from the same function that
+      // decided who to ASK, so the label can never disagree with the source.
+      // Without it, finance reads ZR's `recouvert` (already paid) with
+      // Ecotrack's dictionary and reports settled money as money lost.
+      carrier: src ? carrierForExistingParcel(src) : null,
       status: p.status,
       globalStatus: p.globalStatus,
       currentStation: p.currentStation,
@@ -183,7 +196,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
       OR: [{ shippedAt: { gte: since } }, { shippedAt: null, createdAt: { gte: since } }],
     },
     select: {
-      id: true, orderNumber: true, status: true, trackingCode: true,
+      id: true, orderNumber: true, status: true, trackingCode: true, carrier: true,
       deliveryType: true, deliveredAt: true, returnedAt: true, shippedAt: true,
     },
     orderBy: { shippedAt: "desc" },
@@ -192,8 +205,16 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
   report.scanned = orders.length;
   if (!orders.length) return report;
 
-  const eco = await fetchTrackingsInfo(orders.map((o) => o.trackingCode!));
-  if (!eco.ok) return { ...report, ok: false, error: eco.error };
+  const eco = await fetchTrackingsInfoFor(orders);
+  // Do NOT abort on a bad read. During the migration a batch is mixed, so one
+  // courier failing used to throw away the OTHER courier's answers that are
+  // sitting right here — a ZR hiccup froze every Ecotrack parcel too. Record
+  // the failure, then get on with whatever did come back.
+  if (!eco.ok) {
+    report.ok = false;
+    report.error = eco.error;
+    console.error("tracking sync: a courier read failed —", eco.error);
+  }
   report.resolved = Object.keys(eco.info).length;
 
   let writes = 0;
@@ -202,9 +223,24 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
     const info: EcotrackTrackingInfo | undefined = eco.info[o.trackingCode!];
     if (!info) continue;
 
-    const mapped = mapEcotrackStatus(info.status, info.lastActivityStatus, o.deliveryType as "HOME" | "OFFICE");
+    // Each courier gets its OWN mapper. They do not share a vocabulary:
+    // Ecotrack says «Livré», ZR says `livre`; ZR's `reinjecte_dans_stock` is a
+    // box back on our shelf, which Ecotrack's rules read as "in transit".
+    // Dispatching here is what stopped 13 of ZR's 22 states mapping wrongly.
+    const mapped =
+      info.carrier === "zrexpress"
+        ? mapZrStatus({
+            state: info.rawState,
+            situation: info.rawSituation,
+            deliveryType: o.deliveryType as "HOME" | "OFFICE",
+          })
+        : mapEcotrackStatus(info.status, info.lastActivityStatus, o.deliveryType as "HOME" | "OFFICE");
     if (!mapped) {
-      if (info.status && !report.unknownStatuses.includes(info.status)) report.unknownStatuses.push(info.status);
+      // "" is a status too — and the most alarming one. It means the courier
+      // sent a parcel row with no state on it at all, which would otherwise
+      // leave every parcel silent behind a perfectly green sync.
+      const seen = info.status || "(blank — the courier sent no state)";
+      if (!report.unknownStatuses.includes(seen)) report.unknownStatuses.push(seen);
       continue;
     }
 
@@ -219,7 +255,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
       for (const a of info.attempts) {
         const note = `${a.text}${a.station ? ` — ${a.station}` : ""}${a.at ? ` (${a.at})` : ""}`;
         if (existingNotes.has(note)) continue;
-        await db.orderEvent.create({ data: { orderId: o.id, kind: "courier", note, actor: "ecotrack" } });
+        await db.orderEvent.create({ data: { orderId: o.id, kind: "courier", note, actor: carrierForExistingParcel(o) } });
         existingNotes.add(note);
         report.courierNotes += 1;
       }
@@ -243,7 +279,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
     if (!fresh || !POST_SHIP_ACTIVE.includes(fresh.status as StatusKey)) continue;
     await db.order.update({ where: { id: o.id }, data });
     await db.orderEvent.create({
-      data: { orderId: o.id, kind: "status", status: mapped, actor: "ecotrack", note: info.status || undefined },
+      data: { orderId: o.id, kind: "status", status: mapped, actor: carrierForExistingParcel(o), note: info.status || undefined },
     });
     report.changed += 1;
     report.byStatus[mapped] = (report.byStatus[mapped] || 0) + 1;
@@ -276,7 +312,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
         trackingCode: { not: null },
         shippedAt: { gte: new Date(Date.now() - 45 * 86400000) },
       },
-      select: { id: true, trackingCode: true, shippedAt: true },
+      select: { id: true, trackingCode: true, carrier: true, shippedAt: true },
       orderBy: { shippedAt: "desc" },
       take: DELIVERED_CACHE_CAP,
     });

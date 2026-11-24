@@ -17,6 +17,7 @@
 
 import { useMemo } from "react";
 import { activityLabel, reasonMeta, authorMeta } from "@/lib/suivi";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 
 export type ParcelActivityRow = { date: string; time: string; status: string; station: string };
 export type ParcelCommentRow = {
@@ -35,6 +36,9 @@ export type Parcel = {
   attemptCount: number;
   alertLevel: string;
   alertReason: string | null;
+  /** Which courier is holding it. Decides the name on every line below —
+   *  sending an agent to Ecotrack to chase a ZR parcel wastes her afternoon. */
+  carrier?: string | null;
   activity: ParcelActivityRow[];
   comments: ParcelCommentRow[];
   syncedAt: string;
@@ -143,7 +147,7 @@ export default function SuiviPanel({
 
       {amountMismatch && (
         <div className="sv-money">
-          إيكوتراك رايح يحصّل <b>{DA(parcel.montant)}</b> وحنا كاتبين <b>{DA(orderTotal)}</b> —
+          {courierNameAr(parcel.carrier)} رايح يحصّل <b>{DA(parcel.montant)}</b> وحنا كاتبين <b>{DA(orderTotal)}</b> —
           فرق {DA(Math.abs(parcel.montant - orderTotal))}. صلّحيه باش الحساب يبقى صحيح.
         </div>
       )}
@@ -176,7 +180,7 @@ export default function SuiviPanel({
 
       {/* ── 2. the thread ── */}
       <h4 className="sv-h">
-        التعليقات مع إيكوتراك
+        التعليقات مع {courierNameAr(parcel.carrier)}
         <span className="sv-hint">حنا · المحطة · الليفرور</span>
       </h4>
       <div className="sv-thread">
@@ -201,7 +205,7 @@ export default function SuiviPanel({
       </div>
 
       <p className="sv-foot">
-        باش تجاوبي الليفرور لازم تدخلي لإيكوتراك — ما عندهمش طريقة نكتبو ليهم من هنا.
+        باش تجاوبي الليفرور لازم تدخلي {toCourierAr(parcel.carrier)} — ما عندهمش طريقة نكتبو ليهم من هنا.
       </p>
 
       <style jsx>{`

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 import { moveStock, linesFromItems, applyLineChange } from "@/lib/stock";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { repriceOrder } from "@/lib/order-pricing";
+import { zrOfficeExists } from "@/lib/carrier/zr-territories";
 import { countGames } from "@/lib/product-composition";
 import {
   AGENT_SET_STATUSES,
@@ -79,7 +81,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 // The one place a status change happens — validations + side effects.
 async function applyStatus(opts: {
-  existing: { id: string; status: string; callAttempts: number | null; confirmedAt: Date | null; notes: string | null; items: { productId: string; quantity: number }[] };
+  existing: { id: string; status: string; carrier?: string | null; callAttempts: number | null; confirmedAt: Date | null; notes: string | null; items: { productId: string; quantity: number }[] };
   requested: StatusKey;
   agentName: string;
   agentId: string;
@@ -94,7 +96,7 @@ async function applyStatus(opts: {
     return { error: "حالة غير مسموحة من الكونسول", code: 400 as const };
   }
   if (POST_SHIP_STATUSES.includes(existing.status as StatusKey)) {
-    return { error: "الطلب راه عند الموصّل — الحالة تتبدل وحدها من إيكوتراك. تقدري تزيدي تعليق برك.", code: 409 as const };
+    return { error: `الطلب راه عند الموصّل — الحالة تتبدل وحدها من ${courierNameAr(existing.carrier)}. تقدري تزيدي تعليق برك.`, code: 409 as const };
   }
 
   const now = new Date();
@@ -223,6 +225,17 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // ---- EDIT: change customer / delivery / items, recompute money ----
     if (action === "edit") {
+      // Once a parcel exists the courier is already working from that data.
+      // Only the client checked this, so an agent whose tab was open before
+      // the order was shipped from the list page could silently rewrite the
+      // address of a box already in a van — the parcel keeps the old one and
+      // nothing is logged.
+      if (POST_SHIP_STATUSES.includes(existing.status as StatusKey)) {
+        return NextResponse.json(
+          { error: "الطلب راه عند الموصّل — ما نجموش نبدّلو. استعملي «بدّلي المبلغ / العنوان»." },
+          { status: 409 }
+        );
+      }
       const e = body.edit || {};
       const deliveryType: "HOME" | "OFFICE" = (e.deliveryType || existing.deliveryType) as "HOME" | "OFFICE";
       const wilayaCode: string = e.wilayaCode || existing.wilayaCode;
@@ -261,16 +274,58 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (e.customerPhone != null) orderData.customerPhone = editedPhone;
       if (e.customerPhone2 != null) orderData.customerPhone2 = editedPhone2 || null;
       if (e.notes != null) orderData.notes = String(e.notes);
+      // ── A DESTINATION WITHOUT A COMMUNE IS NOT A DESTINATION ──
+      // "" is not null, so a blank from the form used to be stored as a real
+      // value and wiped a good commune. Downstream, ZR refuses it and the
+      // order falls back to Ecotrack, which addresses it to the wilaya
+      // capital. Refuse it here, where the agent still sees the message.
+      const nextCommune =
+        deliveryType === "OFFICE"
+          ? (e.officeCommune != null ? String(e.officeCommune).trim() : (existing.officeCommune ?? ""))
+          : (e.commune != null ? String(e.commune).trim() : (existing.commune ?? ""));
+      if (!nextCommune) {
+        return {
+          error: deliveryType === "OFFICE" ? "اختاري المكتب" : "اختاري البلدية",
+          code: 400 as const,
+        };
+      }
+
       if (deliveryType === "HOME") {
         if (e.commune != null) orderData.commune = String(e.commune).trim();
         if (e.address != null) orderData.address = String(e.address).trim();
         orderData.officeCommune = null;
         orderData.officeName = null;
+        // No office any more, so no chosen office id either.
+        orderData.officeHubId = null;
       } else {
         if (e.officeCommune != null) orderData.officeCommune = String(e.officeCommune).trim();
         if (e.officeName != null) orderData.officeName = String(e.officeName).trim() || null;
         orderData.address = null;
         orderData.commune = null;
+        // ── THE EXACT OFFICE ──
+        // The console can now name it, so when she picks one it arrives as
+        // the courier's own id. Checked against THIS wilaya by the same
+        // function the public checkout uses — one rule in one place, so the
+        // two cannot drift apart and send her and the customer to different
+        // counters.
+        const sentHub = typeof e.officeHubId === "string" ? e.officeHubId.trim() : "";
+        if (sentHub) {
+          orderData.officeHubId = zrOfficeExists(wilayaCode, sentHub) ? sentHub : null;
+        } else if (e.officeHubId !== undefined) {
+          // She is on the commune list instead (an Ecotrack wilaya), or she
+          // cleared the office. Either way there is no chosen office now.
+          orderData.officeHubId = null;
+        } else {
+          // An older screen that does not send the field at all. Keep the
+          // original guard: a stored id stops meaning anything the moment
+          // she moves the order, and a stale id beats the commune when the
+          // parcel is created.
+          const movedWilaya = wilayaCode !== existing.wilayaCode;
+          const movedCommune =
+            e.officeCommune != null &&
+            String(e.officeCommune).trim() !== (existing.officeCommune ?? "");
+          if (movedWilaya || movedCommune) orderData.officeHubId = null;
+        }
       }
 
       // Move the shelf to match the new lines BEFORE we overwrite them, while
@@ -338,7 +393,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
             orderId: existing.id,
             kind: "system",
             actor: agentName,
-            note: `⚠️ تبدّل الإجمالي (${existing.total} ← ${priced.total}) و الكولي راه موجود في إيكوتراك. لازم تعدّليه تما تاني، وإلا الليفرور يطلب المبلغ القديم.`,
+            note: `⚠️ تبدّل الإجمالي (${existing.total} ← ${priced.total}) و الكولي راه موجود في ${courierNameAr(existing.carrier)}. لازم تعدّليه تما تاني، وإلا الليفرور يطلب المبلغ القديم.`,
           },
         });
       }

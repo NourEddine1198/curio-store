@@ -1,0 +1,1782 @@
+{
+ "_meta": {
+  "purpose": "ZR Express pickup points, grouped by wilaya, for the checkout office picker.",
+  "generated": "2026-11-23",
+  "source": "POST /hubs/search, account CURIO16",
+  "note": "The customer picks an office, not a commune. hubId is what the parcel needs."
+ },
+ "wilayas": {
+  "10": {
+   "code": "10",
+   "name": "Bouira",
+   "ar": "البويرة",
+   "offices": [
+    {
+     "hubId": "bed0e06d-d4af-4fa4-809e-0bc8d0ff9213",
+     "name": "Bouira",
+     "nameAr": "مكتب البويرة",
+     "commune": "Bouira",
+     "address": "Cité 338 Logements",
+     "postalCode": "10000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213550372615",
+      "+213770381812"
+     ],
+     "coordinates": {
+      "lat": 36.38059473842153,
+      "lng": 3.8911661258171533
+     }
+    },
+    {
+     "hubId": "917eddd0-81b7-469d-a2ab-e10517020793",
+     "name": "Lakhdaria",
+     "nameAr": "مكتب الأخضرية",
+     "commune": "Lakhdaria",
+     "address": null,
+     "postalCode": "10000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213550372615",
+      "+213770381812"
+     ],
+     "coordinates": {
+      "lat": 36.563919985966315,
+      "lng": 3.5928718288356087
+     }
+    }
+   ]
+  },
+  "11": {
+   "code": "11",
+   "name": "Tamanrasset",
+   "ar": "تمنراست",
+   "offices": [
+    {
+     "hubId": "bb45139d-1544-4316-bef9-46ea8a3ecf84",
+     "name": "Tamanrasset",
+     "nameAr": "مكتب تامنراست",
+     "commune": "Tamanrasset",
+     "address": "Cité El wiam",
+     "postalCode": "11000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770994257",
+      "+213770994606"
+     ],
+     "coordinates": {
+      "lat": 22.799104481747676,
+      "lng": 5.5166984524239915
+     }
+    }
+   ]
+  },
+  "12": {
+   "code": "12",
+   "name": "Tébessa",
+   "ar": "تبسة",
+   "offices": [
+    {
+     "hubId": "9d812d89-6758-48f4-8160-ed33703a29e4",
+     "name": "Tebessa",
+     "nameAr": "مكتب تبسة",
+     "commune": "Tebessa",
+     "address": "Larbi Tebessi",
+     "postalCode": "12000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213659430681",
+      "+213775647514"
+     ],
+     "coordinates": {
+      "lat": 35.410990975347325,
+      "lng": 8.092837781602993
+     }
+    }
+   ]
+  },
+  "13": {
+   "code": "13",
+   "name": "Tlemcen",
+   "ar": "تلمسان",
+   "offices": [
+    {
+     "hubId": "206a50c4-5dc3-4c72-86dd-c5380b543351",
+     "name": "Maghnia",
+     "nameAr": "مكتب مغنية",
+     "commune": "Maghnia",
+     "address": "Hai Tafna gp proprieté n17 SEC 206 LOC 01",
+     "postalCode": "13300",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213672942073",
+      "+213661752246"
+     ],
+     "coordinates": {
+      "lat": 34.84958919832542,
+      "lng": -1.7380407288357147
+     }
+    },
+    {
+     "hubId": "dfbbf71d-03c0-4866-8cf6-d987fdb2662f",
+     "name": "Remchi",
+     "nameAr": "مكتب الرمشي",
+     "commune": "Remchi",
+     "address": "Rue medjaoui abderrahman local 01 à coté de l'ancien Hopital",
+     "postalCode": "13005",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213674743197",
+      "+213661492944"
+     ],
+     "coordinates": {
+      "lat": 35.058426201269846,
+      "lng": -1.4334090269844502
+     }
+    },
+    {
+     "hubId": "939ef30d-fd39-4f07-a0ba-822842df6ff0",
+     "name": "Tlemcen",
+     "nameAr": "مكتب تلمسان",
+     "commune": "Tlemcen",
+     "address": "Cité el Imama",
+     "postalCode": "13000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213660884156",
+      "+213770396954"
+     ],
+     "coordinates": {
+      "lat": 34.89502106835722,
+      "lng": -1.3260003607415682
+     }
+    }
+   ]
+  },
+  "14": {
+   "code": "14",
+   "name": "Tiaret",
+   "ar": "تيارت",
+   "offices": [
+    {
+     "hubId": "7a6de770-a039-43ff-9180-e1668a0ab61e",
+     "name": "Tiaret",
+     "nameAr": "مكتب تيارت",
+     "commune": "Tiaret",
+     "address": "route de l'académie ",
+     "postalCode": "14000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213663971431",
+      "+213770797231"
+     ],
+     "coordinates": {
+      "lat": 35.363756404196394,
+      "lng": 1.3210459797474972
+     }
+    }
+   ]
+  },
+  "15": {
+   "code": "15",
+   "name": "Tizi Ouzou",
+   "ar": "تيزي وزو",
+   "offices": [
+    {
+     "hubId": "95f33f6b-d322-4d2f-a144-bec29c3ed4f7",
+     "name": "Tizi Ouzou",
+     "nameAr": "مكتب تيزي وزو",
+     "commune": "Tizi-Ouzou",
+     "address": "Lotissement Sud Ouest",
+     "postalCode": "15000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770599901",
+      "+213770180602"
+     ],
+     "coordinates": {
+      "lat": 36.706945114343625,
+      "lng": 4.032012298846033
+     }
+    }
+   ]
+  },
+  "16": {
+   "code": "16",
+   "name": "Alger",
+   "ar": "الجزائر",
+   "offices": [
+    {
+     "hubId": "614e28bd-76e6-4947-9682-5065bc032726",
+     "name": "Baraki",
+     "nameAr": "مكتب براقي",
+     "commune": "Baraki",
+     "address": "Route de l'arbaa",
+     "postalCode": "16027",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770183844",
+      "+213770183844"
+     ],
+     "coordinates": {
+      "lat": 36.66105936952603,
+      "lng": 3.0952179528092056
+     }
+    },
+    {
+     "hubId": "c329abc9-9492-48d0-916f-80cc111eea56",
+     "name": "Birtouta",
+     "nameAr": "مكتب بئرتوتة",
+     "commune": "Bir Touta",
+     "address": "Bouhadja Ali",
+     "postalCode": "16118",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770934922",
+      "+213776062654"
+     ],
+     "coordinates": {
+      "lat": 36.64144512846884,
+      "lng": 2.996764296989859
+     }
+    },
+    {
+     "hubId": "774f0116-43a5-4dc5-a878-11b8b4eb1380",
+     "name": "Birkhadem",
+     "nameAr": "مكتب بئرخادم",
+     "commune": "Birkhadem",
+     "address": "Gué de Constantine",
+     "postalCode": "16065",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770601836",
+      "+213770780610"
+     ],
+     "coordinates": {
+      "lat": 36.69972580680366,
+      "lng": 3.05369558350072
+     }
+    },
+    {
+     "hubId": "f5e07fa1-fd59-421d-a17d-f3d5d1c029ff",
+     "name": "Lidou",
+     "nameAr": "مكتب برج الكيفان",
+     "commune": "Bordj El Kiffan",
+     "address": "Mouhous",
+     "postalCode": "16411",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770363902",
+      "+213770363902"
+     ],
+     "coordinates": {
+      "lat": 36.74457537250998,
+      "lng": 3.181388939743181
+     }
+    },
+    {
+     "hubId": "6fcf546e-6e1e-4aee-8dd0-349bbf7ac6e6",
+     "name": "Kouba",
+     "nameAr": "مكتب القبة",
+     "commune": "Kouba",
+     "address": "Rue Chebihi Moussa",
+     "postalCode": "16250",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213660565382"
+     ],
+     "coordinates": {
+      "lat": 36.72522345436636,
+      "lng": 3.0917634337957005
+     }
+    },
+    {
+     "hubId": "26163ed5-cfcc-4c89-8171-af6f332f9355",
+     "name": "El Jomhoria",
+     "nameAr": "مكتب الجمهورية",
+     "commune": "Les Eucalyptus",
+     "address": "Ouled Zidane",
+     "postalCode": "16270",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213560270437",
+      "+213560270448"
+     ],
+     "coordinates": {
+      "lat": 36.66425527229143,
+      "lng": 3.1999776988445774
+     }
+    },
+    {
+     "hubId": "875f1a17-0e90-4fb0-b88c-a2c88f99151b",
+     "name": "Ouled Fayet",
+     "nameAr": "مكتب أولاد فايت",
+     "commune": "Ouled Fayet",
+     "address": "CC2",
+     "postalCode": "16094",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770072703",
+      "+213770072703"
+     ],
+     "coordinates": {
+      "lat": 36.73979023734366,
+      "lng": 2.948480883502091
+     }
+    },
+    {
+     "hubId": "88c60774-4f10-46f1-8615-2992d4d8b1f0",
+     "name": "Reghaia",
+     "nameAr": "مكتب رغاية",
+     "commune": "Reghaia",
+     "address": "Cité Amirouche 692",
+     "postalCode": "16036",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770197298",
+      "+213799575715"
+     ],
+     "coordinates": {
+      "lat": 36.73884742565178,
+      "lng": 3.336125254665794
+     }
+    }
+   ]
+  },
+  "17": {
+   "code": "17",
+   "name": "Djelfa",
+   "ar": "الجلفة",
+   "offices": [
+    {
+     "hubId": "65adf95c-e1a3-4c1e-a85d-f9f4c6dc6cf3",
+     "name": "Djelfa",
+     "nameAr": "مكتب الجلفة",
+     "commune": "Djelfa",
+     "address": "Cité Berrbih",
+     "postalCode": "17007",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213657700176",
+      "+213770451600"
+     ],
+     "coordinates": {
+      "lat": 34.66188938989768,
+      "lng": 3.245930483432131
+     }
+    }
+   ]
+  },
+  "18": {
+   "code": "18",
+   "name": "Jijel",
+   "ar": "جيجل",
+   "offices": [
+    {
+     "hubId": "b7b663f5-2098-488a-80c4-de62a3241cd3",
+     "name": "Jijel",
+     "nameAr": "مكتب جيجل",
+     "commune": "Jijel",
+     "address": "Frères Kamel",
+     "postalCode": "18000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213657254490",
+      "+213657254490"
+     ],
+     "coordinates": {
+      "lat": 36.80266286642337,
+      "lng": 5.748837608952384
+     }
+    },
+    {
+     "hubId": "376ea7e4-a89c-4ebb-96d4-0e0720244b4a",
+     "name": "Taher",
+     "nameAr": "مكتب الطاهير",
+     "commune": "Taher",
+     "address": "Boukaabour",
+     "postalCode": "18200",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770367618",
+      "+213670423204"
+     ],
+     "coordinates": {
+      "lat": 36.773594007275804,
+      "lng": 5.895122952813087
+     }
+    }
+   ]
+  },
+  "19": {
+   "code": "19",
+   "name": "Sétif",
+   "ar": "سطيف",
+   "offices": [
+    {
+     "hubId": "456252e7-2937-423f-81a9-250bf42a7c8c",
+     "name": "El Eulma",
+     "nameAr": "مكتب العلمة",
+     "commune": "El Eulma",
+     "address": "Logements participatif LSP",
+     "postalCode": "19001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770788097",
+      "+213770339975"
+     ],
+     "coordinates": {
+      "lat": 36.15603629947466,
+      "lng": 5.667903223955618
+     }
+    },
+    {
+     "hubId": "1c4565c6-d090-4cc9-bbc7-6d775562e3ee",
+     "name": "Setif",
+     "nameAr": "مكتب سطيف",
+     "commune": "Setif",
+     "address": "Cité Dallas 3eme Tranche",
+     "postalCode": "19000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770788097",
+      "+213549664174"
+     ],
+     "coordinates": {
+      "lat": 36.190095284868065,
+      "lng": 5.438943354646924
+     }
+    }
+   ]
+  },
+  "20": {
+   "code": "20",
+   "name": "Saïda",
+   "ar": "سعيدة",
+   "offices": [
+    {
+     "hubId": "dfdd69b1-9209-4c22-a451-0fcfa12afade",
+     "name": "Saida",
+     "nameAr": "مكتب سعيدة",
+     "commune": "Saida",
+     "address": "Cité 5 Juillet",
+     "postalCode": "20002",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213795271265",
+      "+213770808791"
+     ],
+     "coordinates": {
+      "lat": 34.851026536223,
+      "lng": 0.15567486994717566
+     }
+    }
+   ]
+  },
+  "21": {
+   "code": "21",
+   "name": "Skikda",
+   "ar": "سكيكدة",
+   "offices": [
+    {
+     "hubId": "9e16390f-f2de-43a4-afe0-7def0131647c",
+     "name": "Skikda",
+     "nameAr": "مكتب سكيكدة",
+     "commune": "Skikda",
+     "address": "Mokhbi Leulmi",
+     "postalCode": "21001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770308809",
+      "+213792435732"
+     ],
+     "coordinates": {
+      "lat": 36.8690184685294,
+      "lng": 6.905903698851647
+     }
+    }
+   ]
+  },
+  "22": {
+   "code": "22",
+   "name": "Sidi Bel Abbès",
+   "ar": "سيدي بلعباس",
+   "offices": [
+    {
+     "hubId": "9b155e4c-11e5-4709-9f37-f0a2219426a2",
+     "name": "SidiBelabbes BENHAMOUDA",
+     "nameAr": "مكتب سيدي بلعباس بن حمودة",
+     "commune": "Sidi Bel-Abbes",
+     "address": "422 logts",
+     "postalCode": "22002",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213773981287",
+      "+213773981287"
+     ],
+     "coordinates": {
+      "lat": 35.21885553748677,
+      "lng": -0.6290856760759426
+     }
+    },
+    {
+     "hubId": "ffffad6e-4a31-4e05-84da-b16ad26c64b5",
+     "name": "SidiBelabbes la macta3 22",
+     "nameAr": "مكتب سيدي بلعباس المقطع",
+     "commune": "Sidi Bel-Abbes",
+     "address": "Angle de la rue Baki Mohamed n° 1et 2 de la rue Taleb Mohamed Sidi Djilali, municipalité de Sidi Bel Abbes",
+     "postalCode": "22000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213773981287",
+      "+213773981287"
+     ],
+     "coordinates": {
+      "lat": 35.2139757519794,
+      "lng": -0.6207141729756274
+     }
+    }
+   ]
+  },
+  "23": {
+   "code": "23",
+   "name": "Annaba",
+   "ar": "عنابة",
+   "offices": [
+    {
+     "hubId": "41a035e6-182c-425d-b18d-3b292cdb4f19",
+     "name": "Annaba",
+     "nameAr": "مكتب عنابة",
+     "commune": "Annaba",
+     "address": "Rue De L'avant Port",
+     "postalCode": "23000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770350790",
+      "+213796369689"
+     ],
+     "coordinates": {
+      "lat": 36.90295562136561,
+      "lng": 7.766797123981325
+     }
+    },
+    {
+     "hubId": "ebb341ef-93c9-4dab-b9de-9504a066bbcf",
+     "name": "El Bouni",
+     "nameAr": "مكتب البوني",
+     "commune": "El Bouni",
+     "address": "Bungalows",
+     "postalCode": "23010",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770350790",
+      "+213796369689"
+     ],
+     "coordinates": {
+      "lat": 36.85754092303675,
+      "lng": 7.750345400850904
+     }
+    }
+   ]
+  },
+  "24": {
+   "code": "24",
+   "name": "Guelma",
+   "ar": "قالمة",
+   "offices": [
+    {
+     "hubId": "2f6c55b5-c104-43cf-a334-230a5f798ab1",
+     "name": "Guelma",
+     "nameAr": "مكتب قالمة",
+     "commune": "Guelma",
+     "address": "Hassani Mohamed",
+     "postalCode": "24000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213791482266",
+      "+213791616769"
+     ],
+     "coordinates": {
+      "lat": 36.468794770717444,
+      "lng": 7.4319777104751195
+     }
+    }
+   ]
+  },
+  "25": {
+   "code": "25",
+   "name": "Constantine",
+   "ar": "قسنطينة",
+   "offices": [
+    {
+     "hubId": "8b83e69b-623c-476c-b554-9c46576c0e90",
+     "name": "Belle vue",
+     "nameAr": "مكتب المنظر الجميل",
+     "commune": "Constantine",
+     "address": "Rue Barkat Lakhdar",
+     "postalCode": "25001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770777159",
+      "+213770796022"
+     ],
+     "coordinates": {
+      "lat": 36.35177617305347,
+      "lng": 6.6059901969799055
+     }
+    },
+    {
+     "hubId": "c97cda8a-2502-4cf8-95de-eae2db668f47",
+     "name": "NOUVELLE VILLE",
+     "nameAr": "مكتب المدينة الجديدة",
+     "commune": "Constantine",
+     "address": "Cité Kadri Ibrahim",
+     "postalCode": "25016",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770777159",
+      "+213770777159"
+     ],
+     "coordinates": {
+      "lat": 36.26731257469915,
+      "lng": 6.593082613632871
+     }
+    },
+    {
+     "hubId": "869396d4-47bd-41be-8ee4-6eea72f1097a",
+     "name": "Zouaghi",
+     "nameAr": "مكتب زواغي",
+     "commune": "Constantine",
+     "address": "L'Eucalyptus",
+     "postalCode": "25013",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770777159",
+      "+213770545305"
+     ],
+     "coordinates": {
+      "lat": 36.31420526006316,
+      "lng": 6.623191641369369
+     }
+    }
+   ]
+  },
+  "26": {
+   "code": "26",
+   "name": "Médéa",
+   "ar": "المدية",
+   "offices": [
+    {
+     "hubId": "0da58310-7e5b-4825-ab4a-ae3b290894a5",
+     "name": "Médéa",
+     "nameAr": "مكتب المدية",
+     "commune": "Medea",
+     "address": "Rue Rouis Kadour (Beziwesh)",
+     "postalCode": "26800",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213779460270",
+      "+213781279619"
+     ],
+     "coordinates": {
+      "lat": 36.27463356526884,
+      "lng": 2.760871881632198
+     }
+    }
+   ]
+  },
+  "27": {
+   "code": "27",
+   "name": "Mostaganem",
+   "ar": "مستغانم",
+   "offices": [
+    {
+     "hubId": "e98af19c-ba0f-4bbe-9b89-71ae829ec898",
+     "name": "Mostaganem",
+     "nameAr": "مكتب مستغانم",
+     "commune": "Mostaganem",
+     "address": "Boulevard Moufti Benkara Mostafa",
+     "postalCode": "27000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213670269210",
+      "+213676730794"
+     ],
+     "coordinates": {
+      "lat": 35.93218104350803,
+      "lng": 0.08270388162053362
+     }
+    }
+   ]
+  },
+  "28": {
+   "code": "28",
+   "name": "M'Sila",
+   "ar": "المسيلة",
+   "offices": [
+    {
+     "hubId": "9aa9b2ab-180a-4112-acda-752c96304ae6",
+     "name": "Bou Saada",
+     "nameAr": "مكتب بوسعادة",
+     "commune": "Bou Saada",
+     "address": "Meitar",
+     "postalCode": "28200",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770297855",
+      "+213770191146"
+     ],
+     "coordinates": {
+      "lat": 35.2083164582184,
+      "lng": 4.1792056950874255
+     }
+    },
+    {
+     "hubId": "0c20b799-8b81-41bb-b9a3-b42e786998c7",
+     "name": "M'sila",
+     "nameAr": "مكتب مسيلة",
+     "commune": "M'sila",
+     "address": "Cité Ichbilia",
+     "postalCode": "28000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770641663",
+      "+213770824131"
+     ],
+     "coordinates": {
+      "lat": 35.7195194797268,
+      "lng": 4.525474652777058
+     }
+    }
+   ]
+  },
+  "29": {
+   "code": "29",
+   "name": "Mascara",
+   "ar": "معسكر",
+   "offices": [
+    {
+     "hubId": "b32f0bbd-8f42-42a8-ba91-4d328017cebe",
+     "name": "Mascara",
+     "nameAr": "مكتب معسكر",
+     "commune": "Mascara",
+     "address": "Avenue Mehor Mehieddine",
+     "postalCode": "29001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213555266640",
+      "+213772032302"
+     ],
+     "coordinates": {
+      "lat": 35.40171385743102,
+      "lng": 0.13752561229287025
+     }
+    }
+   ]
+  },
+  "30": {
+   "code": "30",
+   "name": "Ouargla",
+   "ar": "ورقلة",
+   "offices": [
+    {
+     "hubId": "0902076b-b768-4195-8cb4-dec46be70237",
+     "name": "Hassi Messaoud",
+     "nameAr": "مكتب حاسي مسعود",
+     "commune": "Hassi Messaoud",
+     "address": "Cité 60 Logts",
+     "postalCode": "30007",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770558888",
+      "+213770558888"
+     ],
+     "coordinates": {
+      "lat": 31.70355881521246,
+      "lng": 6.067805912175963
+     }
+    },
+    {
+     "hubId": "bae46801-7d74-407c-af40-25f47bbbfd1b",
+     "name": "Ouargla",
+     "nameAr": "مكتب ورقلة",
+     "commune": "Ouargla",
+     "address": "Cité Bahmed",
+     "postalCode": "30009",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770612103",
+      "+213770612103"
+     ],
+     "coordinates": {
+      "lat": 31.958138869844493,
+      "lng": 5.323488207808046
+     }
+    }
+   ]
+  },
+  "31": {
+   "code": "31",
+   "name": "Oran",
+   "ar": "وهران",
+   "offices": [
+    {
+     "hubId": "7b43d667-242f-4e37-aa53-ed12fe8bdc8f",
+     "name": "Canastel",
+     "nameAr": "مكتب كاناستال",
+     "commune": "Oran",
+     "address": "Canastel",
+     "postalCode": "31093",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770601317",
+      "+213770601317"
+     ],
+     "coordinates": {
+      "lat": 35.73572152753646,
+      "lng": -0.5688380186702837
+     }
+    },
+    {
+     "hubId": "23645333-674f-4b9f-b833-3bc1f21345e0",
+     "name": "El Morchid",
+     "nameAr": "مكتب المرشد",
+     "commune": "Oran",
+     "address": "Morchid",
+     "postalCode": "31130",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770395200",
+      "+213770184290"
+     ],
+     "coordinates": {
+      "lat": 35.70911264228052,
+      "lng": -0.5917815011880206
+     }
+    },
+    {
+     "hubId": "8db7730a-f481-43f8-9770-bad3b74a458b",
+     "name": "Maraval",
+     "nameAr": "مكتب مارافال",
+     "commune": "Oran",
+     "address": "Maraval",
+     "postalCode": "31019",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770169659",
+      "+213770169659"
+     ],
+     "coordinates": {
+      "lat": 35.66701091741614,
+      "lng": -0.6494487300256867
+     }
+    }
+   ]
+  },
+  "32": {
+   "code": "32",
+   "name": "El Bayadh",
+   "ar": "البيض",
+   "offices": [
+    {
+     "hubId": "f1b3479a-156c-4d36-bd4a-c29dda99e26b",
+     "name": "El Bayadh",
+     "nameAr": "مكتب البيض",
+     "commune": "El Bayadh",
+     "address": "Cite CNEP",
+     "postalCode": "32012",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770229632",
+      "+213773038176"
+     ],
+     "coordinates": {
+      "lat": 33.671248419998214,
+      "lng": 1.0245619392188872
+     }
+    }
+   ]
+  },
+  "34": {
+   "code": "34",
+   "name": "Bordj Bou Arreridj",
+   "ar": "برج بوعريريج",
+   "offices": [
+    {
+     "hubId": "114593cd-a1d9-4855-a73a-c0dbe400d1c7",
+     "name": "Bordj bouareridj",
+     "nameAr": "مكتب برج بوعريريج",
+     "commune": "B. B. Arreridj",
+     "address": "Cité Chelbabi - Lagarre",
+     "postalCode": "34000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770709166",
+      "+213770272317"
+     ],
+     "coordinates": {
+      "lat": 36.06890683378352,
+      "lng": 4.7503611662800305
+     }
+    }
+   ]
+  },
+  "35": {
+   "code": "35",
+   "name": "Boumerdès",
+   "ar": "بومرداس",
+   "offices": [
+    {
+     "hubId": "6f22bad5-93b1-4adc-8b8b-3e9ea447ae49",
+     "name": "Bordj menaiel",
+     "nameAr": "مكتب برج منايل",
+     "commune": "Bordj Menaiel",
+     "address": "Bordj Menael",
+     "postalCode": "35001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213775067289",
+      "+213553161789"
+     ],
+     "coordinates": {
+      "lat": 36.74556322170783,
+      "lng": 3.7259629835022787
+     }
+    },
+    {
+     "hubId": "e3ed5c0e-2979-4974-adce-c5d9b4680704",
+     "name": "Boumerdes",
+     "nameAr": "مكتب بومرداس",
+     "commune": "Boumerdes",
+     "address": "Boulevard du 1er Novembre",
+     "postalCode": "35062",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213773749899",
+      "+213783395668"
+     ],
+     "coordinates": {
+      "lat": 36.764736723876155,
+      "lng": 3.463940881649063
+     }
+    },
+    {
+     "hubId": "77c20585-fc73-44f7-91bc-11f11e4a3689",
+     "name": "DELLYS",
+     "nameAr": "مكتب دلس",
+     "commune": "Dellys",
+     "address": "Dellys",
+     "postalCode": "35004",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213551904529",
+      "+213775184998"
+     ],
+     "coordinates": {
+      "lat": 36.90833255355772,
+      "lng": 3.9148039835079116
+     }
+    }
+   ]
+  },
+  "36": {
+   "code": "36",
+   "name": "El Tarf",
+   "ar": "الطارف",
+   "offices": [
+    {
+     "hubId": "039daf35-c258-4ca3-9685-b769b6eb32d7",
+     "name": "El Tarf",
+     "nameAr": "مكتب الطارف",
+     "commune": "El Tarf",
+     "address": "El Tarf",
+     "postalCode": "36000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213670432238",
+      "+213770612704"
+     ],
+     "coordinates": {
+      "lat": 36.76858727229585,
+      "lng": 8.311704525830555
+     }
+    }
+   ]
+  },
+  "38": {
+   "code": "38",
+   "name": "Tissemsilt",
+   "ar": "تيسمسيلت",
+   "offices": [
+    {
+     "hubId": "944d0e5f-a21c-48d7-91cf-d6541663b504",
+     "name": "Tissemsilt",
+     "nameAr": "مكتب تيسمسيلت",
+     "commune": "Tissemsilt",
+     "address": "Cité El Marja 165 logements",
+     "postalCode": "38000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770798060",
+      "+213770798051"
+     ],
+     "coordinates": {
+      "lat": 35.60612985491006,
+      "lng": 1.8023918104457932
+     }
+    }
+   ]
+  },
+  "39": {
+   "code": "39",
+   "name": "El Oued",
+   "ar": "الوادي",
+   "offices": [
+    {
+     "hubId": "77aea009-96a2-4a42-b786-01b208a20294",
+     "name": "El Oued",
+     "nameAr": "مكتب الوادي",
+     "commune": "El-Oued",
+     "address": "حي سيدي عبد الله, El Oued",
+     "postalCode": "39009",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213791699902",
+      "+213660977078"
+     ],
+     "coordinates": {
+      "lat": 33.370898692424035,
+      "lng": 6.851701210373135
+     }
+    }
+   ]
+  },
+  "40": {
+   "code": "40",
+   "name": "Khenchela",
+   "ar": "خنشلة",
+   "offices": [
+    {
+     "hubId": "cb2c04b1-c283-4c38-ae86-7d4f708d0f8f",
+     "name": "Khenchela",
+     "nameAr": "مكتب خنشلة",
+     "commune": "Khenchela",
+     "address": "Park Omnisport",
+     "postalCode": "40047",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213560622325",
+      "+213657794084"
+     ],
+     "coordinates": {
+      "lat": 35.414988432289455,
+      "lng": 7.140291427156649
+     }
+    }
+   ]
+  },
+  "41": {
+   "code": "41",
+   "name": "Souk Ahras",
+   "ar": "سوق أهراس",
+   "offices": [
+    {
+     "hubId": "8bc58d93-d169-4a0a-a02c-650dff80ed26",
+     "name": "Souk Ahras",
+     "nameAr": "مكتب سوق أهراس",
+     "commune": "Souk Ahras",
+     "address": "RN 16 coopératives el yassamine",
+     "postalCode": "41000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213792270661",
+      "+213795949808"
+     ],
+     "coordinates": {
+      "lat": 36.28694273126415,
+      "lng": 7.9410834816326075
+     }
+    }
+   ]
+  },
+  "42": {
+   "code": "42",
+   "name": "Tipaza",
+   "ar": "تيبازة",
+   "offices": [
+    {
+     "hubId": "d0bd34a1-2d5c-4484-906a-71abc3b38180",
+     "name": "Kolea",
+     "nameAr": "مكتب القليعة",
+     "commune": "Kolea",
+     "address": "Route d'Alger cité cnep I40",
+     "postalCode": "42003",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213551200459",
+      "+213551200546"
+     ],
+     "coordinates": {
+      "lat": 36.642692220356636,
+      "lng": 2.7713910935672192
+     }
+    },
+    {
+     "hubId": "63681fd2-4545-4376-b2da-9c1679316b10",
+     "name": "Tipaza",
+     "nameAr": "مكتب تيبازة",
+     "commune": "Tipaza",
+     "address": "Rabta",
+     "postalCode": "42000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770420724",
+      "+213770200460"
+     ],
+     "coordinates": {
+      "lat": 36.589064819251604,
+      "lng": 2.465941810479238
+     }
+    }
+   ]
+  },
+  "43": {
+   "code": "43",
+   "name": "Mila",
+   "ar": "ميلة",
+   "offices": [
+    {
+     "hubId": "f063811e-0c82-4d83-880e-d871c913d094",
+     "name": "Mila",
+     "nameAr": "مكتب ميلة",
+     "commune": "Mila",
+     "address": "Sonelgaz",
+     "postalCode": "43000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213657224773",
+      "+213659525382"
+     ],
+     "coordinates": {
+      "lat": 36.4454186866701,
+      "lng": 6.261632808863037
+     }
+    }
+   ]
+  },
+  "44": {
+   "code": "44",
+   "name": "Aïn Defla",
+   "ar": "عين الدفلى",
+   "offices": [
+    {
+     "hubId": "3dba88d9-0916-436f-ba0f-e22b4826bb1c",
+     "name": "Ain Defla",
+     "nameAr": "مكتب عين الدفلة",
+     "commune": "Ain-Defla",
+     "address": "Cité Colonel Djilali Bounaama",
+     "postalCode": "44000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770994268",
+      "+213770994579"
+     ],
+     "coordinates": {
+      "lat": 36.26376511252829,
+      "lng": 1.968343786507145
+     }
+    }
+   ]
+  },
+  "45": {
+   "code": "45",
+   "name": "Naâma",
+   "ar": "النعامة",
+   "offices": [
+    {
+     "hubId": "05458248-a2b8-473b-8938-6259c68b8c2e",
+     "name": "Naama",
+     "nameAr": "مكتب النعامة",
+     "commune": "Mecheria",
+     "address": "Cité 66 logements - Mecheria",
+     "postalCode": "45102",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213699296040",
+      "+213659269347"
+     ],
+     "coordinates": {
+      "lat": 33.544704887509205,
+      "lng": -0.27329798962138463
+     }
+    }
+   ]
+  },
+  "46": {
+   "code": "46",
+   "name": "Aïn Témouchent",
+   "ar": "عين تموشنت",
+   "offices": [
+    {
+     "hubId": "4c9e6fe9-8894-4bf6-8470-a2f572294bd4",
+     "name": "Ain Temouchent",
+     "nameAr": "مكتب عبن تموشنت",
+     "commune": "Ain Temouchent",
+     "address": "Haï Zeitoun",
+     "postalCode": "46000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770766682",
+      "+213770548878"
+     ],
+     "coordinates": {
+      "lat": 35.30626003902987,
+      "lng": -1.1486369607279638
+     }
+    }
+   ]
+  },
+  "47": {
+   "code": "47",
+   "name": "Ghardaïa",
+   "ar": "غرداية",
+   "offices": [
+    {
+     "hubId": "7f004167-a914-4bc2-a94d-399d28796196",
+     "name": "Ghardaia",
+     "nameAr": "مكتب غرداية",
+     "commune": "Ghardaia",
+     "address": "Quartier Hadj Messaoud",
+     "postalCode": "47000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770505018",
+      "+213774728101"
+     ],
+     "coordinates": {
+      "lat": 32.4921954642025,
+      "lng": 3.6826239815095962
+     }
+    }
+   ]
+  },
+  "48": {
+   "code": "48",
+   "name": "Relizane",
+   "ar": "غليزان",
+   "offices": [
+    {
+     "hubId": "d3f40abe-b020-4781-aab2-41a52eb01cc7",
+     "name": "Relizane",
+     "nameAr": "مكتب غيليزان",
+     "commune": "Relizane",
+     "address": "Cité 42 logements",
+     "postalCode": "48000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770964017",
+      "+213770964059"
+     ],
+     "coordinates": {
+      "lat": 35.746520448191426,
+      "lng": 0.5603071699769553
+     }
+    }
+   ]
+  },
+  "49": {
+   "code": "49",
+   "name": "Timimoun",
+   "ar": "تيميمون",
+   "offices": [
+    {
+     "hubId": "65576b7a-7ebf-40c1-98c3-95c06ea1cfc9",
+     "name": "Timimoune",
+     "nameAr": "مكتب تيميمون",
+     "commune": "Timimoun",
+     "address": "cité 400 logts",
+     "postalCode": "49005",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213658504936",
+      "+213658504936"
+     ],
+     "coordinates": {
+      "lat": 29.26926730793468,
+      "lng": 0.23536791025242465
+     }
+    }
+   ]
+  },
+  "51": {
+   "code": "51",
+   "name": "Ouled Djellal",
+   "ar": "أولاد جلال",
+   "offices": [
+    {
+     "hubId": "7d6e7a8c-c5b0-4495-8271-fcf24efd3d7d",
+     "name": "Ouled Djellal",
+     "nameAr": "مكتب أولاد جلال",
+     "commune": "Ouled Djellal",
+     "address": "Elrahba",
+     "postalCode": "07400",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770764905",
+      "+213770016308"
+     ],
+     "coordinates": {
+      "lat": 34.4238720228436,
+      "lng": 5.065396683424392
+     }
+    }
+   ]
+  },
+  "52": {
+   "code": "52",
+   "name": "Beni Abbes",
+   "ar": "بني عباس",
+   "offices": [
+    {
+     "hubId": "ca3a013d-2542-4499-80d3-700c2216dd52",
+     "name": "Beni Abbes",
+     "nameAr": "مكتب بني عباس",
+     "commune": "Beni-Abbes",
+     "address": "Beni Abbes",
+     "postalCode": "08300",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213662566702",
+      "+213662566702"
+     ],
+     "coordinates": {
+      "lat": 30.134214630986506,
+      "lng": -2.1595031418342954
+     }
+    }
+   ]
+  },
+  "53": {
+   "code": "53",
+   "name": "In Salah",
+   "ar": "عين صالح",
+   "offices": [
+    {
+     "hubId": "9e9f8b08-b795-447d-90e8-274932a8249f",
+     "name": "In Salah",
+     "nameAr": "مكتب عين صالح",
+     "commune": "Ain Salah",
+     "address": "ain salah",
+     "postalCode": "53000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770994803"
+     ],
+     "coordinates": {
+      "lat": 27.729846434163836,
+      "lng": 2.5972351452909708
+     }
+    }
+   ]
+  },
+  "55": {
+   "code": "55",
+   "name": "Touggourt",
+   "ar": "تقرت",
+   "offices": [
+    {
+     "hubId": "f1d6e8c1-b444-4ef7-ad10-3332d57d6be8",
+     "name": "Touggourt",
+     "nameAr": "مكتب تقرت",
+     "commune": "Touggourt",
+     "address": "Touggourt",
+     "postalCode": "30002",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213795815886",
+      "+213660977085"
+     ],
+     "coordinates": {
+      "lat": 33.10607236766056,
+      "lng": 6.065929296873669
+     }
+    }
+   ]
+  },
+  "58": {
+   "code": "58",
+   "name": "El Meniaa",
+   "ar": "المنيعة",
+   "offices": [
+    {
+     "hubId": "9c3871c5-8f07-4a07-976d-44ebe70717ab",
+     "name": "Menea",
+     "nameAr": "مكتب المنيعة",
+     "commune": "El Meniaa",
+     "address": "el menea",
+     "postalCode": "47001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213652778396",
+      "+213652778369"
+     ],
+     "coordinates": {
+      "lat": 30.73554270289409,
+      "lng": 2.78376001013112
+     }
+    }
+   ]
+  },
+  "01": {
+   "code": "01",
+   "name": "Adrar",
+   "ar": "أدرار",
+   "offices": [
+    {
+     "hubId": "ee77ffe4-19bf-4e34-9435-01a4b7670b7a",
+     "name": "Adrar",
+     "nameAr": "مكتب أدرار",
+     "commune": "Adrar",
+     "address": "Cité 140 Logements",
+     "postalCode": "01001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213661110053",
+      "+213661110053"
+     ],
+     "coordinates": {
+      "lat": 27.877897880698722,
+      "lng": -0.28423073025826806
+     }
+    }
+   ]
+  },
+  "02": {
+   "code": "02",
+   "name": "Chlef",
+   "ar": "الشلف",
+   "offices": [
+    {
+     "hubId": "46a61165-5378-484d-a0c9-f5c1df785df9",
+     "name": "Chlef",
+     "nameAr": "مكتب الشلف",
+     "commune": "Chlef",
+     "address": "Cité arroudj",
+     "postalCode": "02000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770186232",
+      "+213770994675"
+     ],
+     "coordinates": {
+      "lat": 36.16185438790232,
+      "lng": 1.333783425809711
+     }
+    },
+    {
+     "hubId": "a53e622e-f201-4ea9-a443-b2c1682fadc3",
+     "name": "Ténès",
+     "nameAr": "مكتب تـنـس",
+     "commune": "Tenes",
+     "address": "Rue Boufadis",
+     "postalCode": "02006",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770993572",
+      "+213770994562"
+     ],
+     "coordinates": {
+      "lat": 36.51025723864233,
+      "lng": 1.3035426969853607
+     }
+    }
+   ]
+  },
+  "03": {
+   "code": "03",
+   "name": "Laghouat",
+   "ar": "الأغواط",
+   "offices": [
+    {
+     "hubId": "b7d3850a-b400-4554-8e21-68731bb750e2",
+     "name": "Laghouat",
+     "nameAr": "مكتب الأغواط",
+     "commune": "Laghouat",
+     "address": "Cité 101 logements",
+     "postalCode": "03000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213674403881",
+      "+213770735683"
+     ],
+     "coordinates": {
+      "lat": 33.794047639784914,
+      "lng": 2.846499964042987
+     }
+    }
+   ]
+  },
+  "04": {
+   "code": "04",
+   "name": "Oum El Bouaghi",
+   "ar": "أم البواقي",
+   "offices": [
+    {
+     "hubId": "aebfef39-9292-4e28-aa1f-65d274d1f8c1",
+     "name": "Ain El Beida",
+     "nameAr": "مكتب عين البيضاء",
+     "commune": "Ain Beida",
+     "address": "cité el Amal ",
+     "postalCode": "04000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213698631234",
+      "+213660737474"
+     ],
+     "coordinates": {
+      "lat": 35.79896801803611,
+      "lng": 7.3820847392886115
+     }
+    },
+    {
+     "hubId": "da659108-041c-409e-abb9-ef145cca86a1",
+     "name": "Oum El Bouaghi",
+     "nameAr": "مكتب أم بواقي",
+     "commune": "Oum El Bouaghi",
+     "address": "cité el Nasr ",
+     "postalCode": "04000",
+     "hours": "08:00-20:00",
+     "phone": [
+      "+213698631234",
+      "+213672961016"
+     ],
+     "coordinates": {
+      "lat": 35.86932734451233,
+      "lng": 7.123183869981149
+     }
+    }
+   ]
+  },
+  "05": {
+   "code": "05",
+   "name": "Batna",
+   "ar": "باتنة",
+   "offices": [
+    {
+     "hubId": "affdadd3-0cbb-4875-8489-d0bf5f6f5efc",
+     "name": "Ain Touta",
+     "nameAr": "مكتب عين توتة",
+     "commune": "Ain Touta",
+     "address": "Rue Louchène Tahar, quartier Estan, n° 29, commune d'Aïn Touta",
+     "postalCode": "05500",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770060084",
+      "+213770060093"
+     ],
+     "coordinates": {
+      "lat": 35.38001058770284,
+      "lng": 5.900980525114973
+     }
+    },
+    {
+     "hubId": "c88f88ed-a846-47ac-b0a1-52857081a846",
+     "name": "Batna",
+     "nameAr": "مكتب باتنة",
+     "commune": "Batna",
+     "address": "Hay El Riadh",
+     "postalCode": "05000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213659781234",
+      "+213770555245"
+     ],
+     "coordinates": {
+      "lat": 35.549123856163305,
+      "lng": 6.146250083461478
+     }
+    }
+   ]
+  },
+  "06": {
+   "code": "06",
+   "name": "Béjaïa",
+   "ar": "بجاية",
+   "offices": [
+    {
+     "hubId": "dede6622-90f4-4b25-b27b-54ad88d4af97",
+     "name": "Akbou",
+     "nameAr": "مكتب أقبو",
+     "commune": "Akbou",
+     "address": "Gare ferroviaire Akbou",
+     "postalCode": "06001",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770104684",
+      "+213770104578"
+     ],
+     "coordinates": {
+      "lat": 36.45708334009207,
+      "lng": 4.540225210474704
+     }
+    },
+    {
+     "hubId": "fff06f30-bcb1-43f5-86a4-7138b90574e0",
+     "name": "Bejaia",
+     "nameAr": "مكتب بجاية",
+     "commune": "Bejaia",
+     "address": "Cité Somacob",
+     "postalCode": "06000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213770104684",
+      "+213770603402"
+     ],
+     "coordinates": {
+      "lat": 36.74406752735561,
+      "lng": 5.050775285356173
+     }
+    },
+    {
+     "hubId": "9ef3d718-b907-45e8-bb39-63a446985824",
+     "name": "Souk El Ténine",
+     "nameAr": "مكتب سوق التنين",
+     "commune": "Souk El Tenine",
+     "address": null,
+     "postalCode": "06000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213551809700",
+      "+213778353691"
+     ],
+     "coordinates": {
+      "lat": 36.63046077950499,
+      "lng": 5.329325908626772
+     }
+    }
+   ]
+  },
+  "07": {
+   "code": "07",
+   "name": "Biskra",
+   "ar": "بسكرة",
+   "offices": [
+    {
+     "hubId": "658c43cb-5246-4c47-92c1-f37d88eece72",
+     "name": "Biskra",
+     "nameAr": "مكتب بسكرة",
+     "commune": "Biskra",
+     "address": "Cité El-Kors",
+     "postalCode": "07000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213771108793",
+      "+213671996654"
+     ],
+     "coordinates": {
+      "lat": 34.85058928270966,
+      "lng": 5.6992063392570325
+     }
+    },
+    {
+     "hubId": "881cfc2d-f4b2-484f-a999-d6552eb2967c",
+     "name": "Tolga",
+     "nameAr": "مكتب طولڨة",
+     "commune": "Tolga",
+     "address": "حي النخيل مقابل  مسجد التقوى",
+     "postalCode": "07003",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213550351064",
+      "+213550351075"
+     ],
+     "coordinates": {
+      "lat": 34.73298755001325,
+      "lng": 5.374888652744348
+     }
+    }
+   ]
+  },
+  "08": {
+   "code": "08",
+   "name": "Béchar",
+   "ar": "بشار",
+   "offices": [
+    {
+     "hubId": "ad2ca91e-cf67-44d3-a240-cebc19bc7c69",
+     "name": "Béchar",
+     "nameAr": "مكتب بشار",
+     "commune": "Bechar",
+     "address": "Aissat Idir (la cité)",
+     "postalCode": "08000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213673892326",
+      "+213673892326"
+     ],
+     "coordinates": {
+      "lat": 31.60811817016388,
+      "lng": -2.22508117433567
+     }
+    }
+   ]
+  },
+  "09": {
+   "code": "09",
+   "name": "Blida",
+   "ar": "البليدة",
+   "offices": [
+    {
+     "hubId": "e975de4b-55a9-4f46-8a0b-3f44f9cc606a",
+     "name": "Blida",
+     "nameAr": "مكتب البليدة",
+     "commune": "Blida",
+     "address": "Cité Ramoule",
+     "postalCode": "09000",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213656935847"
+     ],
+     "coordinates": {
+      "lat": 36.49819133823351,
+      "lng": 2.829626856511404
+     }
+    },
+    {
+     "hubId": "462a084c-7117-48cd-a6e5-9b5e0742a047",
+     "name": "Bougara",
+     "nameAr": "مكتب بوقرة",
+     "commune": "Bougara",
+     "address": "Hamidouch Mouloud, route d'alger",
+     "postalCode": "09008",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213771928094",
+      "+213771928094"
+     ],
+     "coordinates": {
+      "lat": 36.5444289210139,
+      "lng": 3.0834842951326116
+     }
+    },
+    {
+     "hubId": "60b40b18-380b-46dd-9d80-5975bab545b2",
+     "name": "Mouzaia",
+     "nameAr": "مكتب موزاية",
+     "commune": "Mouzaia",
+     "address": "Ben Ahmed Ali Aslaoui",
+     "postalCode": "09210",
+     "hours": "08:00-18:00",
+     "phone": [
+      "+213774531922",
+      "+213774531922"
+     ],
+     "coordinates": {
+      "lat": 36.465588053242215,
+      "lng": 2.6874986969838295
+     }
+    }
+   ]
+  }
+ }
+}

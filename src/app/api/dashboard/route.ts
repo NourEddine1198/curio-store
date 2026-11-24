@@ -67,6 +67,8 @@ interface OrderRow {
   subtotal: number;
   createdAt: Date;
   customerPhone: string;
+  /** "ecotrack" | "zrexpress" | null (null = older than the migration). */
+  carrier: string | null;
   items: { quantity: number; unitPrice: number; product: { slug: string } | null }[];
 }
 
@@ -91,6 +93,7 @@ export async function GET(request: NextRequest) {
           subtotal: true,
           createdAt: true,
           customerPhone: true,
+          carrier: true,
           items: { select: { quantity: true, unitPrice: true, product: { select: { slug: true } } } },
         },
         orderBy: { createdAt: "desc" },
@@ -163,8 +166,14 @@ export async function GET(request: NextRequest) {
         case "WAITLIST": stage = "pending"; break;
       }
 
-      // 2) Live Ecotrack enrichment — only for orders still in flight.
-      if (!stage) {
+      // 2) Live Ecotrack enrichment — only for orders still in flight, and
+      //    only for orders ECOTRACK ACTUALLY HAS. A ZR parcel is not in that
+      //    list, so any match on its phone number belongs to a different
+      //    order — typically an older, delivered one, which would book a
+      //    delivery and its revenue that never happened. ZR orders fall
+      //    through to step 3, our own database, which this file already
+      //    calls the better source.
+      if (!stage && o.carrier !== "zrexpress") {
         const phone = normalizePhone(o.customerPhone);
         const candidates = phone ? ecoByPhone.get(phone) : undefined;
         if (candidates && candidates.length) {
@@ -383,6 +392,13 @@ export async function GET(request: NextRequest) {
         ordersInEcotrack: eco.orders.length,
         matchedToStore: matchedCount,
         globalStatusCounts,
+        // THIS BLOCK IS ECOTRACK'S ACCOUNT ONLY. ZR parcels are not in it and
+        // never will be — they resolve from our own DB instead, which is the
+        // better source anyway (it freezes the outcome; a live list ages off).
+        // Without this count, "ordersInEcotrack: 40" next to 300 shipped reads
+        // as a broken sync rather than as a migration in progress.
+        note: "Ecotrack account only — ZR parcels resolve from our own database.",
+        ordersOnZr: orders.filter((o) => o.carrier === "zrexpress").length,
       },
     });
   } catch (error) {

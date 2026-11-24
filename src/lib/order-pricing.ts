@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { priceDelivery } from "@/lib/carrier/pricing";
 
 export interface Reprice {
   ok: boolean;
@@ -79,7 +80,31 @@ export async function repriceOrder(input: {
 
   const wilaya = await db.wilaya.findUnique({ where: { code: input.wilayaCode } });
   if (!wilaya) return { ...empty, error: "الولاية غير موجودة" };
-  const catalogDelivery = input.deliveryType === "OFFICE" ? wilaya.officePrice : wilaya.homePrice;
+
+  // ── ONE PRICE RULE, NOT TWO ──
+  // This used to read wilaya.homePrice / wilaya.officePrice straight off the
+  // row. That row is the ECOTRACK table. The checkout and /api/delivery both
+  // price through priceDelivery, so once a wilaya moved to ZR the agent's
+  // screen showed the ZR fee while this function quietly saved Ecotrack's.
+  // In El Bayadh that is 1,100 shown and 850 collected — 250 DA a time,
+  // invisible. In Adrar it is the other way and the driver asks for more than
+  // the customer agreed, which is a refusal and a return to pay for.
+  const quoted = await priceDelivery(input.wilayaCode, input.deliveryType, {
+    home: wilaya.homePrice,
+    office: wilaya.officePrice,
+  });
+  if (quoted.price === null) {
+    // Routed to ZR, and ZR has no stop desk there. Better to stop the agent
+    // than to charge an Ecotrack office fee for a parcel ZR cannot take.
+    return {
+      ...empty,
+      error:
+        input.deliveryType === "OFFICE"
+          ? "ما كاينش مكتب في هاد الولاية — دير توصيل لباب الدار"
+          : "ما عندناش ثمن التوصيل لهاد الولاية",
+    };
+  }
+  const catalogDelivery = quoted.price;
 
   const deliveryOverride = money(input.deliveryPrice);
   if (

@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { createParcel } from "@/lib/ecotrack";
+import { carrierForOrder } from "@/lib/carrier";
+import { courierName } from "@/lib/courier-name";
+
+// Same budget as the agent ship route — ZR's bulk throttle can hold a
+// request for 6.5s before the call starts.
+export const maxDuration = 30;
 
 // Admin key — MUST be set in environment. No default = no access.
 const ADMIN_KEY = process.env.ADMIN_KEY;
 
-// POST /api/orders/[orderNumber]/ship — Send order to Ecotrack
+// POST /api/orders/[orderNumber]/ship — Send order to whichever courier
+// is live for its wilaya (Ecotrack or ZR Express).
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ orderNumber: string }> }
@@ -52,12 +58,33 @@ export async function POST(
       );
     }
 
-    // Send to Ecotrack
-    const result = await createParcel(order);
+    // Already has a parcel — refuse rather than create a second one. A retry
+    // after a timeout is the common case, and it would otherwise put two
+    // boxes in the field against one payment.
+    if (order.trackingCode) {
+      return NextResponse.json(
+        { error: "هذا الطلب عندو كود تتبع من قبل", trackingCode: order.trackingCode },
+        { status: 409 }
+      );
+    }
+
+    // Whichever courier is live for this wilaya. Falls back to Ecotrack when
+    // ZR cannot resolve the address, so we keep the sale instead of failing it.
+    const choice = await carrierForOrder(order);
+    const result = await choice.carrier.createParcel(order);
 
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error || "فشل الإرسال إلى Ecotrack", rawResponse: result.rawResponse },
+        { error: result.error || `فشل الإرسال إلى ${courierName(choice.carrier.id)}`, rawResponse: result.rawResponse },
+        { status: 502 }
+      );
+    }
+
+    // Same reasoning as the agent route: SHIPPED with a null tracking code is
+    // a box nothing will ever ask about again.
+    if (!result.trackingCode) {
+      return NextResponse.json(
+        { error: `${courierName(choice.carrier.id)} accepted the parcel but returned no tracking number` },
         { status: 502 }
       );
     }
@@ -66,13 +93,15 @@ export async function POST(
     const updateData: Record<string, unknown> = {
       status: "SHIPPED",
       shippedAt: new Date(),
+      // Stamp WHO took it. Everything afterwards — tracking, editing,
+      // returning, deleting — must go back to this same courier, or we end up
+      // asking ZR about an Ecotrack code and the parcel looks dead.
+      carrier: choice.carrier.id,
     };
 
-    if (result.trackingCode) {
-      updateData.trackingCode = result.trackingCode;
-    }
+    updateData.trackingCode = result.trackingCode;
 
-    // Store the full Ecotrack response for debugging
+    // Store the courier's full response for debugging
     updateData.webhookPayload = result.rawResponse;
 
     // Neon HTTP adapter doesn't support transactions.

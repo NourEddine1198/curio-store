@@ -1,0 +1,23 @@
+{
+ "_meta": {
+  "purpose": "ZR workflow + claim ids, read from the live CURIO16 account.",
+  "generated": "2026-11-23",
+  "howToRefresh": "node operations/zrexpress/tools/read-workflow.mjs then re-run this generator",
+  "warning": "These ids belong to THIS account. A different ZR account has different ids."
+ },
+ "workflowId": "9983ea99-3e80-44a1-8853-a3516c911130",
+ "states": {
+  "orderReceived": "8ce66a55-5001-436a-97ec-86daecffcca8",
+  "readyToDispatch": "8a948c66-1ab7-4433-aeb0-94219125d134",
+  "delivered": "8359ea70-5d8d-4f87-b4cb-7333fdb083bd",
+  "outForDelivery": "95bc5a68-03f4-497d-8c96-81c4d0ff14ae"
+ },
+ "claimCategories": {
+  "returnRequest": "cf2c2827-8267-46f5-bbb2-a95e4623cfc2",
+  "cancelOrder": "27f2b980-274c-4589-8ed5-214535a51b4e",
+  "lostParcel": "75e174b9-cdca-4869-95b5-b9ed85accdcc",
+  "damagedParcel": "7631b659-5eb9-4ce3-8c6f-1c64c6b3f584",
+  "postpone": "75e6dae1-0515-4077-830b-2f0b2a91c1b5",
+  "chase": "6acc8adb-3150-40b3-b408-bebe54884730"
+ }
+}

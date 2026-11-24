@@ -50,12 +50,20 @@ export async function createParcel(order: OrderWithItems): Promise<EcotrackResul
     adresse: isOffice
       ? (order.officeName || order.officeCommune || "")
       : (order.address || ""),
-    // Ecotrack needs the real baladiya name. For HOME use the chosen commune
-    // (fall back to wilayaName only for legacy orders saved before this field
-    // existed). For OFFICE use the stop-desk commune.
+    // Ecotrack needs the real baladiya name.
+    //
+    // There used to be a `|| order.wilayaName` fallback here "for legacy
+    // orders". It is gone: 53 of our 54 wilaya names are ALSO the name of a
+    // commune inside that wilaya, so the fallback did not fail — it silently
+    // re-addressed the parcel to the provincial capital. A customer in Azazga
+    // got a box addressed to Tizi Ouzou city and nothing anywhere said so.
+    //
+    // This matters more now, not less: ZR refuses an unresolvable address and
+    // carrierForOrder hands those orders to Ecotrack, so every address ZR
+    // could not read arrives right here.
     commune: isOffice
       ? (order.officeCommune || "")
-      : (order.commune || order.wilayaName),
+      : (order.commune || ""),
     code_wilaya: parseInt(order.wilayaCode, 10),
     montant: order.total,
     type: 1, // 1 = Livraison (standard delivery)
@@ -543,6 +551,15 @@ export async function askParcelReturn(
 }
 
 export interface ParcelUpdateFields {
+  /**
+   * Did the agent actually ask to change the address?
+   *
+   * ZR locks a parcel's address once it is moving, so sending it when nobody
+   * asked gets the WHOLE edit refused — including the amount change that was
+   * the point of opening the dialog. Only the caller knows. Undefined means
+   * "assume yes", which keeps Ecotrack behaving exactly as it always has.
+   */
+  addressChanged?: boolean;
   tracking: string;
   client: string;
   tel: string;

@@ -16,6 +16,8 @@ const DEV_ORIGINS = [
   "http://localhost:5514",
   "http://localhost:5512",   // local frontend-repo test server
   "http://127.0.0.1:5512",
+  "http://localhost:5560",   // the frontend-test server in .claude/launch.json
+  "http://127.0.0.1:5560",
 ];
 
 const ALLOWED_ORIGINS = process.env.NODE_ENV === "production"

@@ -19,6 +19,7 @@
 // ─────────────────────────────────────────────────────────────
 import { db } from "@/lib/db";
 import { compositionOf, type GameKind } from "@/lib/product-composition";
+import { zrMoneyStage } from "@/lib/carrier/zr-status";
 
 // ─── Cost rules ─────────────────────────────────────────────
 export interface CostRules {
@@ -98,15 +99,48 @@ const isDelivered = (globalStatus: string | null) => norm(globalStatus).startsWi
 const isReturned = (globalStatus: string | null) => norm(globalStatus).startsWith("retour");
 
 /**
- * Ecotrack's own words for "we have your cash and have not given it to
- * you". This is the receivable, straight from the courier's mouth —
- * `Livre encaissé non payé`. `Livre non encaissé` is the worse cousin:
- * delivered, and the money was never even collected.
+ * Where the cash on a DELIVERED parcel has got to — in the courier's own
+ * words, which are different words per courier.
+ *
+ *   collected   the courier has our money and has not handed it over.
+ *               Ecotrack: «Livré encaissé non payé». ZR: `encaisse`.
+ *   paid        the courier says it has ALREADY paid us. ZR only: `recouvert`.
+ *               Ecotrack has no such state — there, payment is only ever
+ *               proven by a payout slip.
+ *   uncollected delivered and the money was never collected at all. The box
+ *               is gone and nothing came back. This is the alarm.
+ *
+ * Reading ZR's `recouvert` with Ecotrack's dictionary put every parcel ZR had
+ * already settled into `uncollected` — money safely in the bank, reported on
+ * the finance page as money lost. That is the bug this function exists for.
  */
-const isCollectedNotPaid = (status: string | null) => {
+type MoneyState = "collected" | "paid" | "uncollected" | "awaiting";
+
+/**
+ * `uncollected` is an ACCUSATION — it says a box was handed over and the cash
+ * never was. Only raise it when the courier says so in as many words:
+ * Ecotrack's «Livré NON encaissé». Everything else that is merely delivered is
+ * `awaiting`: normal, boring, and a day or two old.
+ *
+ * The first version of this put `livre` — ZR's "delivered, cash not registered
+ * yet", which EVERY ZR parcel passes through — into the accusation. A red line
+ * that is always red is not an alarm.
+ */
+function moneyState(carrier: string | null | undefined, status: string | null): MoneyState {
+  if (carrier === "zrexpress") {
+    const stage = zrMoneyStage(status);
+    if (stage === "paid") return "paid";
+    if (stage === "collected") return "collected";
+    // `livre`, and any ZR word we do not recognise. Not an accusation.
+    return "awaiting";
+  }
+  // Ecotrack, and anything older than the carrier column (which can only be
+  // Ecotrack — it was the one courier we had).
   const s = norm(status);
-  return s.includes("encaisse") && !s.includes("non encaisse");
-};
+  if (s.includes("non encaisse")) return "uncollected"; // they said it plainly
+  if (s.includes("encaisse")) return "collected";
+  return "awaiting";
+}
 
 // ─── Dates ──────────────────────────────────────────────────
 // Algiers is UTC+1 all year, no daylight saving.
@@ -168,6 +202,12 @@ export interface FinanceReport {
     parcels: number;
     collectedNotPaid: { total: number; parcels: number };
     deliveredNotCollected: { total: number; parcels: number };
+    /** ZR only — their `recouvert`: they say this is already in our hands. */
+    courierSaysPaid: { total: number; parcels: number };
+    /** Delivered, courier has not registered the cash yet. Normal for a day or two. */
+    awaitingCollection: { total: number; parcels: number };
+    /** Delivered for LESS than the delivery fee — a loss, not a receivable. */
+    shortfall: { total: number; parcels: number };
     inTransit: { gross: number; parcels: number };
     settledSoFar: number;
   };
@@ -221,7 +261,7 @@ export async function buildFinanceReport(periodKey: PeriodKey = "month"): Promis
     await Promise.all([
       db.parcelTracking.findMany({
         select: {
-          trackingCode: true, status: true, globalStatus: true,
+          trackingCode: true, carrier: true, status: true, globalStatus: true,
           montant: true, tarifLivraison: true, tarifRetour: true, syncedAt: true,
           lastMoveAt: true,
           order: {
@@ -268,8 +308,12 @@ export async function buildFinanceReport(periodKey: PeriodKey = "month"): Promis
   // ── Freshness. Revenue AND the receivable both come from this
   //    cache, so a broken sync would make the profit quietly wrong
   //    rather than loudly missing. The page shows this line always.
+  // OLDEST, not newest. The newest told us only that SOMETHING synced
+  // recently: with two couriers, one can be days stale while the other keeps
+  // this number minutes old — and `stale` below is what decides whether the
+  // profit figure is shown with confidence.
   const syncedAt = parcels.reduce<Date | null>(
-    (max, p) => (!max || p.syncedAt > max ? p.syncedAt : max), null);
+    (min, p) => (!min || p.syncedAt < min ? p.syncedAt : min), null);
   const ageHours = syncedAt ? (now.getTime() - syncedAt.getTime()) / 3600000 : null;
   const freshness = {
     parcelsSyncedAt: syncedAt ? syncedAt.toISOString() : null,
@@ -402,7 +446,13 @@ export async function buildFinanceReport(periodKey: PeriodKey = "month"): Promis
 
   let recvTotal = 0, recvParcels = 0;
   let cnpTotal = 0, cnpParcels = 0;      // collected, not paid to us
-  let dncTotal = 0, dncParcels = 0;      // delivered, never collected
+  let dncTotal = 0, dncParcels = 0;      // delivered and NOT collected — the alarm
+  let paidTotal = 0, paidParcels = 0;    // the courier says it already paid us
+  let awaitTotal = 0, awaitParcels = 0;  // delivered, cash not registered yet
+  // Boxes that were delivered for less than their own delivery fee. These used
+  // to be folded into the alarm as NEGATIVE numbers and quietly cancelled the
+  // real ones out. They are a loss, not a receivable, so they get their own line.
+  let shortTotal = 0, shortParcels = 0;
   let transitGross = 0, transitParcels = 0;
 
   for (const p of parcels) {
@@ -411,7 +461,23 @@ export async function buildFinanceReport(periodKey: PeriodKey = "month"): Promis
       const owed = p.montant - p.tarifLivraison;
       recvTotal += owed;
       recvParcels += 1;
-      if (isCollectedNotPaid(p.status)) { cnpTotal += owed; cnpParcels += 1; }
+
+      if (owed < 0) {
+        // The courier collected less than it charges to deliver. Nobody owes
+        // us anything here — we owe THEM. Never let that subtract from a
+        // bucket that is supposed to be shouting.
+        shortTotal += -owed;
+        shortParcels += 1;
+        continue;
+      }
+
+      // Still counted in the receivable: ZR saying it paid is not the same
+      // as the money being on a slip we have checked. But it belongs in its
+      // own bucket — "go look at the bank", not "this money is gone".
+      const m = moneyState(p.carrier, p.status);
+      if (m === "paid") { paidTotal += owed; paidParcels += 1; }
+      else if (m === "collected") { cnpTotal += owed; cnpParcels += 1; }
+      else if (m === "awaiting") { awaitTotal += owed; awaitParcels += 1; }
       else { dncTotal += owed; dncParcels += 1; }
     } else if (!isReturned(p.globalStatus)) {
       transitGross += p.montant;
@@ -482,6 +548,9 @@ export async function buildFinanceReport(periodKey: PeriodKey = "month"): Promis
       total: recvTotal, parcels: recvParcels,
       collectedNotPaid: { total: cnpTotal, parcels: cnpParcels },
       deliveredNotCollected: { total: dncTotal, parcels: dncParcels },
+      courierSaysPaid: { total: paidTotal, parcels: paidParcels },
+      awaitingCollection: { total: awaitTotal, parcels: awaitParcels },
+      shortfall: { total: shortTotal, parcels: shortParcels },
       inTransit: { gross: transitGross, parcels: transitParcels },
       settledSoFar,
     },
@@ -512,6 +581,8 @@ export interface UnsettledParcel {
   daysHeld: number | null;
   /** Their words. `Livre encaissé non payé` = collected, owed to us. */
   status: string;
+  /** Which courier is holding it — their status words are not the same words. */
+  carrier: "ecotrack" | "zrexpress";
   /** False when the status says delivered but never collected — a different problem. */
   collected: boolean;
 }
@@ -527,7 +598,7 @@ export async function listUnsettledParcels(): Promise<UnsettledParcel[]> {
   const [parcels, payouts] = await Promise.all([
     db.parcelTracking.findMany({
       select: {
-        trackingCode: true, status: true, globalStatus: true,
+        trackingCode: true, carrier: true, status: true, globalStatus: true,
         montant: true, tarifLivraison: true,
         order: {
           select: { orderNumber: true, customerName: true, wilayaName: true, deliveredAt: true },
@@ -557,7 +628,11 @@ export async function listUnsettledParcels(): Promise<UnsettledParcel[]> {
       deliveredAt: deliveredAt ? deliveredAt.toISOString() : null,
       daysHeld: deliveredAt ? Math.floor((now - deliveredAt.getTime()) / 86400000) : null,
       status: p.status || p.globalStatus || "",
-      collected: isCollectedNotPaid(p.status),
+      carrier: p.carrier === "zrexpress" ? "zrexpress" : "ecotrack",
+      // "collected" on this row means the courier has the cash in hand.
+      // Awaiting registration is not the same thing and must not read as it.
+      collected: moneyState(p.carrier, p.status) === "collected"
+        || moneyState(p.carrier, p.status) === "paid",
     });
   }
 

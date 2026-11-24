@@ -63,11 +63,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Pick at least one parcel this payout covers" }, { status: 400 });
     }
 
-    const dup = await db.courierPayout.findUnique({ where: { reference } });
-    if (dup) {
-      return NextResponse.json({ error: `Slip ${reference} is already recorded` }, { status: 409 });
-    }
-
     // A parcel may only ever be settled once — that is the whole defence
     // against counting the same cash twice.
     const unsettled = await listUnsettledParcels();
@@ -76,6 +71,28 @@ export async function POST(request: NextRequest) {
     if (missing.length) {
       return NextResponse.json(
         { error: `${missing.length} of those parcels ${missing.length === 1 ? "is" : "are"} already settled or not delivered`, missing },
+        { status: 409 }
+      );
+    }
+
+    // ── WHOSE SLIP IS THIS? ──
+    // Both couriers number their slips from 1, so a reference is only unique
+    // within a courier. Derive it from the parcels rather than asking: the
+    // parcels know, and deriving it also catches a slip that mixes the two,
+    // which would settle one courier's parcels against the other's money.
+    const carriers = Array.from(new Set(codes.map((c) => available.get(c)?.carrier).filter(Boolean)));
+    if (carriers.length > 1) {
+      return NextResponse.json(
+        { error: "Those parcels are split across both couriers. Record one slip per courier." },
+        { status: 409 }
+      );
+    }
+    const carrier = (carriers[0] ?? "ecotrack") as string;
+
+    const dup = await db.courierPayout.findFirst({ where: { carrier, reference } });
+    if (dup) {
+      return NextResponse.json(
+        { error: `Slip ${reference} is already recorded for ${carrier === "zrexpress" ? "ZR Express" : "Ecotrack"}` },
         { status: 409 }
       );
     }
@@ -94,7 +111,7 @@ export async function POST(request: NextRequest) {
     // was never recorded as arriving.
     const payout = await db.courierPayout.create({
       data: {
-        reference, collectedAt, slipTotal, expectedTotal,
+        carrier, reference, collectedAt, slipTotal, expectedTotal,
         parcelCount: Number.isFinite(Number(body?.parcelCount)) ? Number(body.parcelCount) : codes.length,
         accountId: cash.id, trackingCodes: codes, note,
       },

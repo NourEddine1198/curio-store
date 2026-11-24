@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
-import { fetchParcelDetails } from "@/lib/ecotrack";
+import { carrierHolding } from "@/lib/carrier";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 import { triageParcel } from "@/lib/suivi";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ const MIN_GAP_MS = 60 * 1000; // one live refresh per parcel per minute
 async function loadOrder(num: number) {
   return db.order.findUnique({
     where: { orderNumber: num },
-    select: { id: true, orderNumber: true, trackingCode: true, status: true, shippedAt: true, assignedAgentId: true },
+    select: { id: true, orderNumber: true, trackingCode: true, carrier: true, status: true, shippedAt: true, assignedAgentId: true },
   });
 }
 
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!order) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 });
     if (!ownsOrder(agent.id, order)) return notMine();
     if (!order.trackingCode) {
-      return NextResponse.json({ error: "هذا الطلب مازال ما تبعثش لإيكوتراك" }, { status: 400 });
+      return NextResponse.json({ error: "هذا الطلب مازال ما تبعثش للموصّل" }, { status: 400 });
     }
 
     const existing = await db.parcelTracking.findUnique({ where: { trackingCode: order.trackingCode } });
@@ -66,11 +67,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ parcel: existing, throttled: true });
     }
 
-    const res = await fetchParcelDetails([order.trackingCode]);
+    // Ask the courier that CREATED this parcel. Asking the other one gets a
+    // "not found" and makes a perfectly healthy parcel look lost.
+    const res = await carrierHolding(order).fetchParcelDetails([order.trackingCode]);
     const p = res.parcels[order.trackingCode];
     if (!res.ok || !p) {
       return NextResponse.json(
-        { error: res.error || "إيكوتراك ما عطاناش معلومات على هذا الكولي" },
+        { error: res.error || `${courierNameAr(order.carrier)} ما عطاناش معلومات على هذا الكولي` },
         { status: 502 }
       );
     }
@@ -78,6 +81,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const t = triageParcel(p, new Date(), order.shippedAt);
     const data = {
       orderId: order.id,
+      // Same stamp the 15-minute sync writes. Without it, a hand refresh
+      // blanked the carrier and finance started reading ZR's words with
+      // Ecotrack's dictionary again until the next sync run.
+      carrier: carrierHolding(order).id,
       status: p.status,
       globalStatus: p.globalStatus,
       currentStation: p.currentStation,

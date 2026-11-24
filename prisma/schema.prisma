@@ -49,6 +49,13 @@ model Order {
   address         String?     @db.Text      // Home address (if HOME)
   officeName      String?                   // Stop-desk station name (if OFFICE)
   officeCommune   String?                   // Stop-desk commune (Ecotrack commune name, if OFFICE)
+  // The EXACT office the customer chose, as ZR's own hub id. Ecotrack has no
+  // such thing — it addresses a parcel by commune name — so this is null for
+  // every Ecotrack order and for everything before the migration.
+  // Why it has to exist: ZR puts three offices inside Oran commune alone, so
+  // "Oran" is not an address. Without this we would pick one for the customer
+  // and send them across the city.
+  officeHubId     String?
   deliveryPrice   Int         @default(0)   // Delivery cost in DA
 
   // Money
@@ -88,6 +95,14 @@ model Order {
   // default is 350 but a far commune or an awkward drop is worth more, and a
   // single rate would quietly under-pay him or over-charge the profit.
   handDeliveryFee Int?
+  // Which courier created this parcel: "ecotrack" | "zrexpress".
+  // A plain String on purpose, NOT an enum — adding an enum value is a
+  // breaking deploy here, and this column must land BEFORE the code that
+  // writes it. Null means the parcel predates the ZR migration, which can
+  // only mean Ecotrack: it was the only carrier we had.
+  // Never re-decided after creation — asking the wrong carrier about a
+  // tracking code is how a parcel goes quiet.
+  carrier         String?
   trackingCode    String?                   // Shipping company tracking
   deliveredAt     DateTime?
   returnedAt      DateTime?
@@ -247,7 +262,13 @@ model ParcelTracking {
   orderId        String?   @unique
   order          Order?    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
-  status         String    @default("")   // Ecotrack's French display status
+  // Which courier this parcel belongs to: "ecotrack" | "zrexpress".
+  // It is what tells you which LANGUAGE `status` below is written in.
+  // Ecotrack says «Livré encaissé non payé»; ZR says `recouvert`. Read one
+  // with the other's dictionary and settled money reads as money lost.
+  // Null = created before the ZR migration, which can only mean Ecotrack.
+  carrier        String?
+  status         String    @default("")   // the courier's OWN word for the state
   globalStatus   String    @default("")   // livre | retour | en_process
   currentStation String?                  // where the box is sitting right now
   driverName     String?
@@ -516,7 +537,13 @@ model MoneyMovement {
 // on some payout here.
 model CourierPayout {
   id            String   @id @default(cuid())
-  reference     String   @unique          // "#311959" from the slip
+  // WHICH courier handed this slip over: "ecotrack" | "zrexpress".
+  // Both number their own slips from 1, so the reference is only unique
+  // WITHIN a courier. Globally unique meant ZR's slip #311959 was refused
+  // because Ecotrack already had one — and the parcels it settles stayed in
+  // the receivable, being chased forever.
+  carrier       String?
+  reference     String                     // "#311959" from the slip
   collectedAt   DateTime
   parcelCount   Int?                      // what the slip claims
   slipTotal     Int                       // DA actually received
@@ -529,6 +556,7 @@ model CourierPayout {
 
   movements     MoneyMovement[]
 
+  @@unique([carrier, reference])
   @@index([collectedAt])
 }
 

@@ -76,7 +76,7 @@ function renderText(s: Scoreboard): string {
   L.push(`collected ${fmt(m.collected)} − courier fees ${fmt(m.courierFees)} = net ${fmt(m.netRevenue)} DA`);
   for (const [k, v] of Object.entries(m.costs)) if (v) L.push(`   − ${k.padEnd(18)} ${fmt(v).padStart(9)}`);
   L.push(`PROFIT ${fmt(m.profit)} DA`);
-  L.push(`Ecotrack still owes ${fmt(m.receivable)} DA · ${fmt(m.inTransit)} DA in transit (not owed yet)`);
+  L.push(`The couriers still owe ${fmt(m.receivable)} DA · ${fmt(m.inTransit)} DA in transit (not owed yet)`);
 
   rule("PRODUCTS");
   for (const p of s.products) {

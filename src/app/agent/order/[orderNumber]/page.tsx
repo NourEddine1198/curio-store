@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { STATUS_META, POST_SHIP_STATUSES, MAX_CALL_ATTEMPTS, type StatusKey } from "@/lib/order-status";
 import SuiviPanel, { type Parcel } from "./SuiviPanel";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 
 const TOKEN_KEY = "curio-agent-token";
 const DA = (n: number) => (n || 0).toLocaleString("en") + " دج";
@@ -26,7 +27,16 @@ const LOW_TOTAL_RATIO = 0.7;
 const AUTOSAVE_MS = 1000;
 
 type Item = { slug: string; quantity: number; name: string; unitPrice: number };
-type Wilaya = { code: number; ar: string; home: number | null; stopdesk: number | null; communes: { name: string; desk: boolean }[] };
+type Office = { hubId: string | null; name: string; nameAr: string | null; commune: string | null; label?: string };
+type Wilaya = { code: number; ar: string; home: number | null; stopdesk: number | null; carrier?: string; communes: { name: string; desk: boolean }[]; offices?: Office[] };
+
+// What goes in the <option value>: the courier's own id when there is one,
+// so two offices in the same commune can never collide.
+const officeKey = (o: Office) => o.hubId || o.name;
+// What she reads. The store already decided this line and the customer's
+// checkout prints the same one — see src/lib/carrier/office-label.ts. The
+// fallback is only for an older /api/delivery that has not got the field.
+const officeLabel = (o: Office) => o.label || o.nameAr || o.name;
 type EventRow = { id: string; kind: string; status: string | null; note: string | null; actor: string; createdAt: string };
 type PrevOrder = { orderNumber: number; status: string; total: number; createdAt: string };
 type CatalogProduct = { slug: string; name: string; price: number; active: boolean };
@@ -48,6 +58,19 @@ export default function AgentOrder() {
   const [prevOrders, setPrevOrders] = useState<PrevOrder[]>([]);
   const [cancelReasons, setCancelReasons] = useState<string[]>([]);
   const [wilayas, setWilayas] = useState<Wilaya[]>([]);
+  // Which courier this order's parcel belongs to. Every «إيكوتراك» on this
+  // screen used to be hard-coded; on a ZR order that sent the agent to the
+  // wrong dashboard to hunt for a parcel that was never there.
+  // order.carrier is only stamped AFTER the parcel is created, so before
+  // shipping it is null and every line said «إيكوتراك» — including the button
+  // she presses to send a ZR order. /api/delivery already tells us which
+  // courier is live for each wilaya; use that until the parcel exists.
+  const carrierId =
+    (order?.carrier as string | null) ??
+    wilayas.find((w) => wpad(w.code) === wpad((order?.wilayaCode as string) ?? ""))?.carrier ??
+    null;
+  const CN = courierNameAr(carrierId);   // «إيكوتراك» / «ZR»
+  const TO_CN = toCourierAr(carrierId);  // «لإيكوتراك» / «لـ ZR»
   const [priceMap, setPriceMap] = useState<Record<string, number>>({});
   // The full catalog INCLUDING retired products, so an order holding a
   // discontinued game can still be edited and put back together.
@@ -73,7 +96,7 @@ export default function AgentOrder() {
   const [f, setF] = useState({
     customerName: "", customerPhone: "", customerPhone2: "",
     deliveryType: "HOME", wilayaCode: "", commune: "", address: "",
-    officeCommune: "", officeName: "", notes: "",
+    officeCommune: "", officeName: "", officeHubId: "", notes: "",
   });
   const [items, setItems] = useState<Item[]>([]);
   // Money overrides. Kept as strings so typing feels normal (an empty box
@@ -105,6 +128,7 @@ export default function AgentOrder() {
       address: (o.address as string) || "",
       officeCommune: (o.officeCommune as string) || "",
       officeName: (o.officeName as string) || "",
+      officeHubId: (o.officeHubId as string) || "",
       notes: (o.notes as string) || "",
     });
     const its = (o.items as { quantity: number; unitPrice: number; product: { name: string; slug: string } }[]) || [];
@@ -151,7 +175,7 @@ export default function AgentOrder() {
         .then((p) => {
           setParcel(p?.parcel || null);
           setParcelNote(p?.parcel ? "" : p?.reason === "not_synced_yet"
-            ? "مازال ما تزامنش مع إيكوتراك — اضغطي «حدّث»." : "");
+            ? `مازال ما تزامنش مع ${CN} — اضغطي «حدّث».` : "");
         })
         .catch(() => {});
     } else {
@@ -178,7 +202,7 @@ export default function AgentOrder() {
   const askReturn = useCallback(async () => {
     const why = window.prompt("علاش تطلبي الإرجاع؟ (اختياري — يتسجّل في التاريخ)");
     if (why === null) return; // cancelled
-    if (!window.confirm("تأكدي: نطلبو من إيكوتراك يرجّعو الكولي. ما نجموش نلغيو هذا الطلب بعد.")) return;
+    if (!window.confirm(`تأكدي: نطلبو من ${CN} يرجّعو الكولي. ما نجموش نلغيو هذا الطلب بعد.`)) return;
     setBusy(true); setError(""); setMsg("");
     try {
       const res = await fetch(`/api/agent/orders/${orderNumber}/parcel-return`, {
@@ -188,7 +212,11 @@ export default function AgentOrder() {
       });
       const j = await res.json();
       if (!res.ok) { setError(j.error || "فشل طلب الإرجاع"); return; }
-      setMsg("طلب الإرجاع تبعث لإيكوتراك ✓ — الحالة تتبدل وحدها كي يرفدوه.");
+      setMsg(
+        j?.warning
+          ? `طلب الإرجاع ✓ — ⚠️ ${j.warning}`
+          : `طلب الإرجاع تبعث ${TO_CN} ✓ — الحالة تتبدل وحدها كي يرفدوه.`
+      );
       await load(token);
     } catch { setError("مشكل في الشبكة"); }
     finally { setBusy(false); }
@@ -203,14 +231,14 @@ export default function AgentOrder() {
     // Enter rewrote our books to match the wrong number — the exact drift this
     // button exists to correct.
     const raw = window.prompt(
-      `المبلغ لي يحصّلو إيكوتراك (دج).\nإيكوتراك دركا: ${parcel.montant} — عندنا: ${orderTotalNow}`,
+      `المبلغ لي يحصّلو ${CN} (دج).\n${CN} دركا: ${parcel.montant} — عندنا: ${orderTotalNow}`,
       String(orderTotalNow || parcel.montant || "")
     );
     if (raw === null) return;
     const montant = Math.round(Number(raw));
     if (!isFinite(montant) || montant <= 0) { setError("المبلغ ماشي صحيح"); return; }
     const adresse = window.prompt("العنوان (خلّيه كيما هو إذا ما تبدّلش)", "") || "";
-    if (!window.confirm(`نبدّلو الكولي في إيكوتراك:\nالمبلغ → ${montant} دج${adresse ? `\nالعنوان → ${adresse}` : ""}`)) return;
+    if (!window.confirm(`نبدّلو الكولي في ${CN}:\nالمبلغ → ${montant} دج${adresse ? `\nالعنوان → ${adresse}` : ""}`)) return;
     setBusy(true); setError(""); setMsg("");
     try {
       const res = await fetch(`/api/agent/orders/${orderNumber}/parcel-edit`, {
@@ -220,7 +248,13 @@ export default function AgentOrder() {
       });
       const j = await res.json();
       if (!res.ok) { setError(j.error || "فشل التعديل"); return; }
-      setMsg(`الكولي تعدّل ✓${j.changes?.length ? ` — ${j.changes.join(" · ")}` : ""}`);
+      // A warning means PART of the edit could not be done. Saying «تعدّل ✓»
+      // on its own would tell her the second number changed when it did not.
+      setMsg(
+        `الكولي تعدّل ✓${j.changes?.length ? ` — ${j.changes.join(" · ")}` : ""}` +
+        (j.warning ? `
+⚠️ ${j.warning}` : "")
+      );
       await load(token);
       await refreshParcel();
     } catch { setError("مشكل في الشبكة"); }
@@ -253,6 +287,22 @@ export default function AgentOrder() {
     return f.deliveryType === "OFFICE" ? wilaya.communes.filter((c) => c.desk) : wilaya.communes;
   }, [wilaya, f.deliveryType]);
 
+  // The courier's own office list, when it gives us one. Today that means ZR;
+  // on Ecotrack this stays empty and she keeps the commune list she knows.
+  // Same gate as the public checkout (frontend assets/office-picker.js) — if
+  // the two ever disagree, she and the customer are reading different shops.
+  const officeOptions = useMemo<Office[]>(() => {
+    if (!wilaya || f.deliveryType !== "OFFICE") return [];
+    if (wilaya.carrier !== "zrexpress") return [];
+    // Already labelled and in reading order when it arrives.
+    return (wilaya.offices || []).filter((o) => o && o.name);
+  }, [wilaya, f.deliveryType]);
+
+  // Which row of that list this order is sitting on.
+  const officeValue =
+    f.officeHubId ||
+    (officeOptions.some((o) => o.name === f.officeName) ? f.officeName : "");
+
   // The wilaya's normal fee for the chosen delivery type (null = not loaded yet).
   const normalFee = useMemo(
     () => (wilaya ? (f.deliveryType === "OFFICE" ? wilaya.stopdesk : wilaya.home) : null),
@@ -276,6 +326,30 @@ export default function AgentOrder() {
   function touch() { dirty.current = true; setSaveState("idle"); setMsg(""); }
 
   function set<K extends keyof typeof f>(k: K, v: string) { setF((s) => ({ ...s, [k]: v })); touch(); }
+
+  // ── Name, commune and id move together. Always. ──
+  // Changing the stop-desk COMMUNE used to leave officeName holding the
+  // PREVIOUS office. ecotrack.ts prints that name as the parcel's address
+  // line and the name beats the commune — so the box went to the old
+  // counter with the new commune written beside it. Only a change of
+  // WILAYA cleared it, which is the one case she notices anyway.
+  function setOfficeCommune(v: string) {
+    setF((s) => ({ ...s, officeCommune: v, officeName: "", officeHubId: "" }));
+    touch();
+  }
+
+  // One tap, three fields, one save — the auto-save must not see three
+  // separate changes a second apart.
+  function setOfficeByKey(key: string) {
+    const o = officeOptions.find((x) => officeKey(x) === key);
+    setF((s) => ({
+      ...s,
+      officeHubId: o?.hubId || "",
+      officeName: o?.name || "",
+      officeCommune: o ? o.commune || o.name : "",
+    }));
+    touch();
+  }
 
   // Changing the products or where it's going makes a hand-typed total stale —
   // the figure she agreed on the phone was for the OLD basket. Drop it and say
@@ -306,7 +380,14 @@ export default function AgentOrder() {
   // that wilaya's real price — a free-delivery deal for Algiers shouldn't
   // silently follow the order to Tamanrasset.
   function setDestination(k: "wilayaCode" | "deliveryType", v: string) {
-    setF((s) => ({ ...s, [k]: v, ...(k === "wilayaCode" ? { commune: "", officeCommune: "" } : {}) }));
+    // officeName has to go too. It is the ADDRESS LINE Ecotrack prints, so
+     // keeping the old wilaya's office name sends a Mostaganem parcel to an
+     // Algiers counter — with a Mostaganem wilaya code on it.
+     setF((s) => ({
+       ...s,
+       [k]: v,
+       ...(k === "wilayaCode" ? { commune: "", officeCommune: "", officeName: "", officeHubId: "" } : {}),
+     }));
     setDeliveryEdit(""); dropTotalOverride(); touch();
   }
 
@@ -319,7 +400,11 @@ export default function AgentOrder() {
     if (deliveryEdit !== "") edit.deliveryPrice = Number(deliveryEdit) || 0;
     if (totalEdit !== "") edit.total = Number(totalEdit) || 0;
     if (f.deliveryType === "HOME") { edit.commune = f.commune; edit.address = f.address; }
-    else { edit.officeCommune = f.officeCommune || f.commune; edit.officeName = f.officeName; }
+    else {
+      edit.officeCommune = f.officeCommune || f.commune;
+      edit.officeName = f.officeName || null;
+      edit.officeHubId = f.officeHubId || null;
+    }
     return edit;
   }, [f, items, deliveryEdit, totalEdit]);
 
@@ -368,8 +453,15 @@ export default function AgentOrder() {
         setLowWarn({ computed: preview.total, catalog: cat });
         return; // hold the save until she answers
       }
-      dirty.current = false;
-      void saveEdit();
+      // A wilaya change clears the commune, and this timer fires a second
+       // later — long before she can open the dropdown. Saving now stores a
+       // destination with no commune, which the courier layer later has to
+       // guess at. Wait for her instead; nothing is lost, `dirty` stays set.
+       const needsCommune = f.deliveryType === "OFFICE" ? f.officeCommune : f.commune;
+       if (!String(needsCommune || "").trim()) return;
+
+       dirty.current = false;
+       void saveEdit();
     }, AUTOSAVE_MS);
     return () => clearTimeout(t);
     // preview covers items/prices; f covers the customer + destination fields.
@@ -404,8 +496,8 @@ export default function AgentOrder() {
     if (!ok) return;
     // One question, not two: ship() used to ask the SAME thing again, and
     // cancelling that second popup left the order confirmed but never sent.
-    if (window.confirm("تبعثي هذا الطلب لإيكوتراك دركا؟")) await doShip();
-    else setMsg("تأكد ✓ — لكن مازال ما تبعثش لإيكوتراك. كي تكوني واجدة اضغطي «ابعث لإيكوتراك».");
+    if (window.confirm(`تبعثي هذا الطلب ${TO_CN} دركا؟`)) await doShip();
+    else setMsg(`تأكد ✓ — لكن مازال ما تبعثش ${TO_CN}. كي تكوني واجدة اضغطي «ابعث ${TO_CN}».`);
   }
 
   function openCallback() {
@@ -442,7 +534,7 @@ export default function AgentOrder() {
   // The standalone «ابعث لإيكوتراك» button asks first; confirmOrder has
   // already asked, so it calls doShip directly.
   async function ship() {
-    if (!confirm("تبعثي هذا الطلب لإيكوتراك؟")) return;
+    if (!confirm(`تبعثي هذا الطلب ${TO_CN}؟`)) return;
     await doShip();
   }
 
@@ -453,8 +545,11 @@ export default function AgentOrder() {
         method: "POST", headers: { Authorization: `Bearer ${token}` },
       });
       const j = await res.json();
-      if (!res.ok) { setError(j.error || "فشل الإرسال لإيكوتراك"); return; }
-      hydrate(j.order); setMsg("تبعث لإيكوتراك ✓ — " + (j.trackingCode || "بلا كود تتبع"));
+      if (!res.ok) { setError(j.error || `فشل الإرسال ${TO_CN}`); return; }
+      hydrate(j.order); // Read the courier off the SAVED order, not off TO_CN — that was captured
+      // in this render's closure, before hydrate() updated the state, so a ZR
+      // parcel announced itself as «لإيكوتراك».
+      setMsg(`تبعث ${toCourierAr(j.order?.carrier)} ✓ — ` + (j.trackingCode || "بلا كود تتبع"));
     } finally { setBusy(false); }
   }
 
@@ -532,11 +627,20 @@ export default function AgentOrder() {
               </select>
             </label>
             <label>{f.deliveryType === "OFFICE" ? "مكتب ستوب ديسك" : "البلدية"}
-              <select value={f.deliveryType === "OFFICE" ? (f.officeCommune || f.commune) : f.commune}
-                onChange={(e) => set(f.deliveryType === "OFFICE" ? "officeCommune" : "commune", e.target.value)} disabled={postShip}>
-                <option value="">اختاري…</option>
-                {communeOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-              </select>
+              {f.deliveryType === "OFFICE" && officeOptions.length > 0 ? (
+                // The courier gave us its real office list, so name the office
+                // itself — "وهران" cannot say which of its three counters.
+                <select value={officeValue} onChange={(e) => setOfficeByKey(e.target.value)} disabled={postShip}>
+                  <option value="">اختاري…</option>
+                  {officeOptions.map((o) => <option key={officeKey(o)} value={officeKey(o)}>{officeLabel(o)}</option>)}
+                </select>
+              ) : (
+                <select value={f.deliveryType === "OFFICE" ? (f.officeCommune || f.commune) : f.commune}
+                  onChange={(e) => (f.deliveryType === "OFFICE" ? setOfficeCommune(e.target.value) : set("commune", e.target.value))} disabled={postShip}>
+                  <option value="">اختاري…</option>
+                  {communeOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
+              )}
             </label>
             {f.deliveryType === "HOME" && (
               <label>العنوان<input value={f.address} onChange={(e) => set("address", e.target.value)} disabled={postShip} /></label>
@@ -630,7 +734,7 @@ export default function AgentOrder() {
             </section>
           ) : (
             <div className="ao-postship">
-              الطلب راه عند الموصّل — الحالة تتبدل وحدها من إيكوتراك.
+              الطلب راه عند الموصّل — الحالة تتبدل وحدها من {CN}.
               تقدري تزيدي تعليق تحت، و«فشل التسليم» معناها لازم تعيطي للزبون.
             </div>
           )}
@@ -655,14 +759,14 @@ export default function AgentOrder() {
               {parcelNote || "ما عندناش معلومات التتبع لهذا الطلب."}
               {(order?.trackingCode as string) && (
                 <button className="ao-linkbtn" style={{ marginRight: 8 }} disabled={busy} onClick={refreshParcel}>
-                  حدّث من إيكوتراك
+                  حدّث من {CN}
                 </button>
               )}
             </div>
           )}
 
           {canShip && (
-            <button className="ao-ship" disabled={busy} onClick={() => ship()}>ابعث لإيكوتراك</button>
+            <button className="ao-ship" disabled={busy} onClick={() => ship()}>{`ابعث ${TO_CN}`}</button>
           )}
 
           {/* ── timeline ── */}
@@ -679,7 +783,7 @@ export default function AgentOrder() {
                 <div key={e.id} className={`ao-ev ao-ev-${e.kind}`}>
                   <div className="ao-ev-head">
                     <b>
-                      {e.kind === "courier" ? "الموصّل (إيكوتراك)"
+                      {e.kind === "courier" ? `الموصّل (${CN})`
                         : e.kind === "attempt" ? `${e.actor} — محاولة`
                         : e.actor}
                     </b>

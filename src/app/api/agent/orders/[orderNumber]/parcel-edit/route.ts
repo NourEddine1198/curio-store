@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { POST_SHIP_ACTIVE } from "@/lib/order-status";
-import { updateParcel } from "@/lib/ecotrack";
+import { carrierHolding } from "@/lib/carrier";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!order) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 });
     if (!ownsOrder(agent.id, order)) return notMine();
     if (!order.trackingCode) {
-      return NextResponse.json({ error: "هذا الطلب ما عندوش كولي في إيكوتراك" }, { status: 400 });
+      return NextResponse.json({ error: `هذا الطلب ما عندوش كولي في ${courierNameAr(order.carrier)}` }, { status: 400 });
     }
     // Only a parcel still genuinely in flight may be rewritten. Checking just
     // DELIVERED/RETURNED left a hole: a CANCELLED / EXPIRED / DUPLICATE order
@@ -66,14 +67,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const agentRow = await db.agent.findUnique({ where: { id: agent.id }, select: { name: true } });
     const agentName = agentRow?.name || "agent";
 
-    const result = await updateParcel({
+    const who = courierNameAr(order.carrier);
+    const result = await carrierHolding(order).updateParcel({
       tracking: order.trackingCode,
       client,
       tel,
       tel2: order.customerPhone2,
       wilaya: parseInt(order.wilayaCode, 10),
-      commune: isOffice ? (order.officeCommune || "") : (order.commune || order.wilayaName),
+      // NOT `|| order.wilayaName`. A wilaya name is not a commune, and 53 of
+      // 54 of them also name a commune inside that wilaya — so the fallback
+      // quietly re-addressed the parcel to the provincial capital. If the
+      // commune is missing, the resolver must say so, not guess.
+      commune: isOffice ? (order.officeCommune || "") : (order.commune || ""),
       adresse,
+      // She left the address prompt blank, so this is an amount-only edit.
+      // Saying so stops us rewriting an address ZR has already locked and
+      // failing the whole thing over it.
+      addressChanged: Boolean(body?.adresse),
       montant,
       stopDesk: isOffice,
       produit: order.items.map((i) => i.product.name + (i.quantity > 1 ? ` x${i.quantity}` : "")).join(", "),
@@ -83,7 +93,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await db.orderEvent.create({
         data: {
           orderId: order.id, kind: "system", actor: agentName,
-          note: `فشل تعديل الكولي في إيكوتراك — ${result.error || "سبب غير معروف"}`,
+          note: `فشل تعديل الكولي في ${who} — ${result.error || "سبب غير معروف"}`,
         },
       });
       return NextResponse.json({ error: result.error || "فشل تعديل الكولي" }, { status: 502 });
@@ -103,7 +113,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await db.orderEvent.create({
       data: {
         orderId: order.id, kind: "system", actor: agentName,
-        note: `تعدّل الكولي في إيكوتراك${changes.length ? ` — ${changes.join(" · ")}` : ""}`,
+        note:
+          `تعدّل الكولي في ${who}${changes.length ? ` — ${changes.join(" · ")}` : ""}` +
+          (result.warning ? ` ⚠️ ${result.warning}` : ""),
       },
     });
 
@@ -121,7 +133,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     if (cached) await db.parcelTracking.update({ where: { id: cached.id }, data: { montant, syncedAt: new Date(0) } });
 
-    return NextResponse.json({ success: true, montant, changes });
+    return NextResponse.json({ success: true, montant, changes, warning: result.warning ?? null });
   } catch (error) {
     console.error("POST /api/agent/orders/[n]/parcel-edit error:", error);
     return NextResponse.json({ error: "صار مشكل في تعديل الكولي" }, { status: 500 });

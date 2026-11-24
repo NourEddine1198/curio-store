@@ -389,7 +389,7 @@ export async function buildScoreboard(periodKey: PeriodKey = "month"): Promise<S
   if (repeatBuyers < 60) {
     caveats.push(`Repeat buying is real but early — ${repeatBuyers} customers have ordered more than once. Not enough for cohort curves yet.`);
   }
-  if (fin.freshness.stale) caveats.push("The Ecotrack parcel cache is stale; revenue and the receivable may be out of date.");
+  if (fin.freshness.stale) caveats.push("The courier parcel cache is stale; revenue and the receivable may be out of date.");
   if (leadWeeks == null) caveats.push("Print lead time is not set, so no reorder dates can be calculated.");
 
   // ── The daily glance ──
@@ -412,7 +412,9 @@ export async function buildScoreboard(periodKey: PeriodKey = "month"): Promise<S
   if (zeroAmount) attention.push({ key: "zero_amount", label: "parcels set to collect nothing", count: zeroAmount, value: 0, href: "/finance", severity: "act" });
   if (withDriver) attention.push({ key: "with_driver", label: "boxes with our driver, not yet settled", count: withDriver, value: 0, href: "/finance", severity: "watch" });
   if (lowStock) attention.push({ key: "low_stock", label: "products under 8 weeks of stock", count: lowStock, value: 0, href: "/analytics", severity: "watch" });
-  if (fin.receivable.total > 0) attention.push({ key: "receivable", label: "DA Ecotrack is holding — go and collect", count: fin.receivable.parcels, value: fin.receivable.total, href: "/finance", severity: "watch" });
+  if (fin.receivable.total > 0) attention.push({ key: "receivable", // Excludes what a courier says it has ALREADY paid us — telling him to go
+      // and collect money that is in the bank is how a real figure gets ignored.
+      label: "DA the couriers are holding — go and collect", count: fin.receivable.parcels, value: fin.receivable.total, href: "/finance", severity: "watch" });
 
   // ── Yesterday, against the 7-day average ──
   const dayStart = (offset: number) => {
@@ -519,7 +521,7 @@ export async function buildScoreboard(periodKey: PeriodKey = "month"): Promise<S
       "delivery rate": "Delivered ÷ (delivered + returned). Orders still in flight are excluded, so the number is not diluted by pending parcels.",
       "return rate": "Returned ÷ (delivered + returned). The COD killer — every point here is pure loss.",
       "bundle share": "Delivered orders holding two or more GAMES. The Roubla+Dlala pack is a single order line but counts as two games — counting lines instead of games understates this badly.",
-      "receivable": "Money Ecotrack has collected from customers and not yet handed over. Their own status says «Livre encaissé non payé».",
+      "receivable": "Money the couriers have collected from customers and not yet handed over to us. Ecotrack says «Livre encaissé non payé»; ZR says `encaisse`.",
       "tier": "Wilayas grouped by what they cost to deliver to, not by name — 43 wilayas across a few hundred orders is too thin to judge one at a time.",
     },
   };

@@ -44,6 +44,9 @@ interface Report {
     total: number; parcels: number;
     collectedNotPaid: { total: number; parcels: number };
     deliveredNotCollected: { total: number; parcels: number };
+    courierSaysPaid: { total: number; parcels: number };
+    awaitingCollection: { total: number; parcels: number };
+    shortfall: { total: number; parcels: number };
     inTransit: { gross: number; parcels: number };
     settledSoFar: number;
   };
@@ -343,7 +346,7 @@ export default function Finance() {
               wrong. Better to say so than to show a confident wrong number. */}
           {r.freshness.stale ? (
             <div className="fin-alert">
-              <b>Profit hidden.</b> The parcel data from Ecotrack was last checked{" "}
+              <b>Profit hidden.</b> The oldest courier parcel data was last checked{" "}
               {r.freshness.ageHours == null ? "never" : `${r.freshness.ageHours} hours ago`}.
               Revenue is read from it, so anything shown now would be out of date. Run the tracking sync, then refresh.
             </div>
@@ -368,16 +371,37 @@ export default function Finance() {
 
             <div className="fin-hero-side">
               <div className="fin-card fin-card-gold">
-                <div className="fin-lbl">Ecotrack is holding</div>
+                <div className="fin-lbl">The couriers are holding</div>
                 <div className="fin-mid">{fmt(r.receivable.total)} <small>DA</small></div>
                 <div className="fin-note">
                   {r.receivable.parcels} parcels · they pay in cash, on request
                 </div>
+                {r.receivable.courierSaysPaid.parcels > 0 && (
+                  <div className="fin-note">
+                    {fmt(r.receivable.courierSaysPaid.total)} DA of that is on{" "}
+                    {r.receivable.courierSaysPaid.parcels} parcels ZR marks{" "}
+                    <b>already paid out</b> — check the bank, then record the slip.
+                  </div>
+                )}
+                {r.receivable.awaitingCollection.parcels > 0 && (
+                  <div className="fin-note">
+                    {fmt(r.receivable.awaitingCollection.total)} DA of that is on{" "}
+                    {r.receivable.awaitingCollection.parcels} parcels delivered but not yet
+                    registered by the courier — normal for a day or two.
+                  </div>
+                )}
                 {r.receivable.deliveredNotCollected.parcels > 0 && (
                   <div className="fin-warn-line">
                     {fmt(r.receivable.deliveredNotCollected.total)} DA of that is on{" "}
-                    {r.receivable.deliveredNotCollected.parcels} parcels marked{" "}
-                    <b>delivered but never collected</b> — worth a call.
+                    {r.receivable.deliveredNotCollected.parcels} parcels the courier marks{" "}
+                    <b>delivered and NOT collected</b> — worth a call.
+                  </div>
+                )}
+                {r.receivable.shortfall.parcels > 0 && (
+                  <div className="fin-warn-line">
+                    {r.receivable.shortfall.parcels} parcel(s) were delivered collecting{" "}
+                    <b>less than their own delivery fee</b> — {fmt(r.receivable.shortfall.total)} DA
+                    out of pocket, not owed to us.
                   </div>
                 )}
                 <div className="fin-cardbtns">
@@ -417,7 +441,7 @@ export default function Finance() {
                 </tr>
                 <tr>
                   <td>Courier delivery fees</td>
-                  <td className="fin-src">Ecotrack&apos;s own charge, per parcel</td>
+                  <td className="fin-src">The courier&apos;s own charge, per parcel</td>
                   <td className="fin-num">−{fmt(r.revenue.courierFees)}</td>
                 </tr>
                 <tr className="fin-sub">
@@ -513,7 +537,7 @@ export default function Finance() {
           {/* ── THE PARCELS BEHIND THE RECEIVABLE ── */}
           {showParcels && (
             <section className="fin-block">
-              <h2 className="fin-h2">What Ecotrack is holding, parcel by parcel</h2>
+              <h2 className="fin-h2">What the couriers are holding, parcel by parcel</h2>
               <p className="fin-hint fin-hint-top">
                 Oldest first — that is the order to chase it in. Anything past two weeks is
                 marked, and «not collected» means the box went out but no money came back.

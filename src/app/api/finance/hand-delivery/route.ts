@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { deleteParcel, parcelIsStillOurs } from "@/lib/ecotrack";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { parcelIsStillOurs } from "@/lib/ecotrack";
+import { carrierHolding } from "@/lib/carrier";
 
 // Boxes we hand to our own driver instead of the courier.
 //
@@ -184,7 +186,7 @@ async function handover(body: Record<string, unknown>, when: Date) {
     const o = await db.order.findUnique({
       where: { orderNumber: n },
       select: {
-        id: true, total: true, status: true, trackingCode: true,
+        id: true, total: true, status: true, trackingCode: true, carrier: true,
         handedToDriverAt: true, handDeliveredAt: true, wilayaCode: true, deliveryType: true,
         parcel: { select: { id: true, status: true } },
       },
@@ -209,7 +211,8 @@ async function handover(body: Record<string, unknown>, when: Date) {
         skipped.push({ orderNumber: n, why: "the courier already collected this box" });
         continue;
       }
-      const res = await deleteParcel(o.trackingCode);
+      // Cancel it with whoever is holding it, not with whoever is default.
+      const res = await carrierHolding(o).deleteParcel(o.trackingCode);
       if (!res.success) {
         skipped.push({ orderNumber: n, why: `Ecotrack refused to cancel it — ${res.error || "unknown"}` });
         continue;
@@ -228,7 +231,7 @@ async function handover(body: Record<string, unknown>, when: Date) {
       await db.orderEvent.create({
         data: {
           orderId: o.id, kind: "system", actor: "owner",
-          note: `ألغينا الكولي من إيكوتراك (${o.trackingCode}) — راحت مع الليفرور ديالنا`,
+          note: `ألغينا الكولي من ${courierNameAr(o.carrier)} (${o.trackingCode}) — راحت مع الليفرور ديالنا`,
         },
       });
       cancelled.push(n);

@@ -1,0 +1,226 @@
+{
+ "_meta": {
+  "purpose": "ZR delivery prices, their live rate rounded DOWN to the nearest 50 DA.",
+  "generated": "2026-11-23",
+  "floorDA": 200,
+  "note": "Only wilayas ZR serves. stopdesk null = no ZR office, home delivery only."
+ },
+ "prices": {
+  "10": {
+   "home": 700,
+   "stopdesk": 500
+  },
+  "11": {
+   "home": 1600,
+   "stopdesk": 1100
+  },
+  "12": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "13": {
+   "home": 900,
+   "stopdesk": 550
+  },
+  "14": {
+   "home": 850,
+   "stopdesk": 500
+  },
+  "15": {
+   "home": 750,
+   "stopdesk": 500
+  },
+  "16": {
+   "home": 500,
+   "stopdesk": 350
+  },
+  "17": {
+   "home": 950,
+   "stopdesk": 550
+  },
+  "18": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "19": {
+   "home": 800,
+   "stopdesk": 500
+  },
+  "20": {
+   "home": 900,
+   "stopdesk": 550
+  },
+  "21": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "22": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "23": {
+   "home": 850,
+   "stopdesk": 500
+  },
+  "24": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "25": {
+   "home": 800,
+   "stopdesk": 500
+  },
+  "26": {
+   "home": 800,
+   "stopdesk": 500
+  },
+  "27": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "28": {
+   "home": 850,
+   "stopdesk": 550
+  },
+  "29": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "30": {
+   "home": 950,
+   "stopdesk": 650
+  },
+  "31": {
+   "home": 800,
+   "stopdesk": 500
+  },
+  "32": {
+   "home": 1100,
+   "stopdesk": 650
+  },
+  "34": {
+   "home": 800,
+   "stopdesk": 500
+  },
+  "35": {
+   "home": 700,
+   "stopdesk": 500
+  },
+  "36": {
+   "home": 850,
+   "stopdesk": 500
+  },
+  "38": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "39": {
+   "home": 950,
+   "stopdesk": 650
+  },
+  "40": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "41": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "42": {
+   "home": 700,
+   "stopdesk": 500
+  },
+  "43": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "44": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "45": {
+   "home": 1100,
+   "stopdesk": 650
+  },
+  "46": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "47": {
+   "home": 950,
+   "stopdesk": 600
+  },
+  "48": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "49": {
+   "home": 1400,
+   "stopdesk": 950
+  },
+  "51": {
+   "home": 950,
+   "stopdesk": 600
+  },
+  "52": {
+   "home": 1200,
+   "stopdesk": 950
+  },
+  "53": {
+   "home": 1600,
+   "stopdesk": 1100
+  },
+  "54": {
+   "home": 1600,
+   "stopdesk": null
+  },
+  "55": {
+   "home": 950,
+   "stopdesk": 650
+  },
+  "57": {
+   "home": 950,
+   "stopdesk": null
+  },
+  "58": {
+   "home": 1000,
+   "stopdesk": 650
+  },
+  "01": {
+   "home": 1400,
+   "stopdesk": 950
+  },
+  "02": {
+   "home": 850,
+   "stopdesk": 500
+  },
+  "03": {
+   "home": 950,
+   "stopdesk": 600
+  },
+  "04": {
+   "home": 850,
+   "stopdesk": 500
+  },
+  "05": {
+   "home": 900,
+   "stopdesk": 500
+  },
+  "06": {
+   "home": 800,
+   "stopdesk": 500
+  },
+  "07": {
+   "home": 950,
+   "stopdesk": 600
+  },
+  "08": {
+   "home": 1200,
+   "stopdesk": 950
+  },
+  "09": {
+   "home": 600,
+   "stopdesk": 450
+  }
+ }
+}

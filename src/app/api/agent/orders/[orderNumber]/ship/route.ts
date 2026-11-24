@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
-import { createParcel } from "@/lib/ecotrack";
+import { carrierForOrder } from "@/lib/carrier";
+import { courierNameAr, toCourierAr } from "@/lib/courier-name";
 
+// ZR's bulk throttle can hold a request 6.5s before the call even starts.
+// On the default budget the function dies with the parcel already created
+// and the order looking untried, which invites a re-send and a second box.
+export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
@@ -24,13 +29,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!ownsOrder(agent.id, order)) return notMine();
 
     if (!["CONFIRMED", "PROCESSING"].includes(order.status)) {
-      return NextResponse.json({ error: "لازم الطلب يكون مأكد قبل ما تبعثو لإيكوتراك" }, { status: 400 });
+      return NextResponse.json({ error: "لازم الطلب يكون مأكد قبل ما تبعثو للموصّل" }, { status: 400 });
     }
 
     const agentRow = await db.agent.findUnique({ where: { id: agent.id }, select: { name: true } });
     const agentName = agentRow?.name || "agent";
 
-    const result = await createParcel(order);
+    // Already has a parcel. Without this, a double-click or a retry after a
+    // timeout creates a SECOND real parcel: two boxes out, one payment
+    // collected, and the first tracking code overwritten and orphaned.
+    if (order.trackingCode) {
+      return NextResponse.json(
+        { error: "هذا الطلب عندو كود تتبع من قبل", trackingCode: order.trackingCode },
+        { status: 409 }
+      );
+    }
+
+    const choice = await carrierForOrder(order);
+    const result = await choice.carrier.createParcel(order);
     if (!result.success) {
       // Record the refusal on the timeline. Without this line a parcel Ecotrack
       // REFUSED looked exactly like a parcel nobody ever tried to send — the
@@ -39,21 +55,37 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await db.orderEvent.create({
         data: {
           orderId: order.id, kind: "system", actor: agentName,
-          note: `فشل الإرسال لإيكوتراك — ${result.error || "سبب غير معروف"}`,
+          note: `فشل الإرسال ${toCourierAr(choice.carrier.id)} — ${result.error || "سبب غير معروف"}`,
         },
       });
-      return NextResponse.json({ error: result.error || "فشل الإرسال لإيكوتراك", rawResponse: result.rawResponse }, { status: 502 });
+      return NextResponse.json({ error: result.error || `فشل الإرسال ${toCourierAr(choice.carrier.id)}`, rawResponse: result.rawResponse }, { status: 502 });
     }
 
-    const updateData: Record<string, unknown> = { status: "SHIPPED", shippedAt: new Date() };
-    if (result.trackingCode) updateData.trackingCode = result.trackingCode;
+    // A "success" with no tracking code is not usable. Marking the order
+    // SHIPPED with a null code hides it from the tracking sync, from finance
+    // and from the follow-up board permanently — the box exists and nothing
+    // in our system will ever ask about it again.
+    if (!result.trackingCode) {
+      return NextResponse.json(
+        { error: `${courierNameAr(choice.carrier.id)} قبل الكولي بلا كود تتبع — شوفيه في لوحتهم قبل ما تعاودي` },
+        { status: 502 }
+      );
+    }
+
+    // carrier stamps who took it — every later call must go back to the same one.
+    const updateData: Record<string, unknown> = {
+      status: "SHIPPED", shippedAt: new Date(), carrier: choice.carrier.id,
+      trackingCode: result.trackingCode,
+    };
     updateData.webhookPayload = result.rawResponse as never;
 
     await db.order.update({ where: { orderNumber: num }, data: updateData });
     await db.orderEvent.create({
       data: {
         orderId: order.id, kind: "status", status: "SHIPPED", actor: agentName,
-        note: result.trackingCode ? `إيكوتراك — ${result.trackingCode}` : "إيكوتراك",
+        note: result.trackingCode
+          ? `${courierNameAr(choice.carrier.id)} — ${result.trackingCode}`
+          : courierNameAr(choice.carrier.id),
       },
     });
 
