@@ -41,5 +41,23 @@ next-env.d.ts
 # local dev image uploads (Netlify Blobs used in prod)
 .media-dev/
 
-# one-off local admin scripts (not part of the app/build)
-scripts/
+# One-off local admin scripts are not part of the app or the build, so the
+# folder stays out of git. But a handful of files in there are NOT one-offs:
+# they are the only record of how this shop is launched and migrated, and a
+# reclone or a disk failure would take them with it. Those are named below.
+# Use scripts/* rather than scripts/ - git cannot re-include a file whose
+# parent DIRECTORY is excluded, so the negations below would be ignored.
+scripts/*
+
+# The 8 rakibni products: the only definition of their names and prices.
+!scripts/rakibni-products.json
+!scripts/insert-rakibni-products.mjs
+
+# The ZR Express cutover runbook.
+!scripts/zr-preflight.ts
+!scripts/zr-switch.ts
+
+# The checks that prove a carrier change actually landed.
+!scripts/verify-brake.ts
+!scripts/verify-carrier-columns.ts
+!scripts/verify-zr-money.ts

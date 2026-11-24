@@ -1,0 +1,13 @@
+{
+  "_what": "The 8 ركّبني product rows. Prices are the locked launch offer (playbook, 11 Oct 2026). Only the 3 worlds hold stock; sets and pairs take boxes from them (src/lib/product-composition.ts). STOCK: the numbers below are TEST values for the local database. On the live database the 3 world stocks must be the boxes physically on the shelf.",
+  "products": [
+    { "slug": "rakibni-algeria",  "name": "ركّبني — عالم الجزائر",    "nameEn": "Rakibni — Algeria world",  "price": 2200, "compareAt": null, "stock": 2000 },
+    { "slug": "rakibni-animals",  "name": "ركّبني — عالم الحيوانات",  "nameEn": "Rakibni — Animals world",  "price": 2200, "compareAt": null, "stock": 2000 },
+    { "slug": "rakibni-vehicles", "name": "ركّبني — عالم المركبات",   "nameEn": "Rakibni — Vehicles world", "price": 2200, "compareAt": null, "stock": 2000 },
+    { "slug": "rakibni-set-gift", "name": "ركّبني — المجموعة الكاملة (الثالث هدية)", "nameEn": "Rakibni — full collection, 3rd world free (page A)", "price": 4400, "compareAt": 6600, "stock": 0 },
+    { "slug": "rakibni-set",      "name": "ركّبني — المجموعة الكاملة (3 عوالم)",     "nameEn": "Rakibni — full set of 3 worlds (page B)",          "price": 4900, "compareAt": 6600, "stock": 0 },
+    { "slug": "rakibni-duo-algeria-animals",  "name": "ركّبني — جوج عوالم: الجزائر + الحيوانات", "nameEn": "Rakibni — 2 worlds: Algeria + Animals (page B)",  "price": 3900, "compareAt": 4400, "stock": 0 },
+    { "slug": "rakibni-duo-algeria-vehicles", "name": "ركّبني — جوج عوالم: الجزائر + المركبات",  "nameEn": "Rakibni — 2 worlds: Algeria + Vehicles (page B)", "price": 3900, "compareAt": 4400, "stock": 0 },
+    { "slug": "rakibni-duo-animals-vehicles", "name": "ركّبني — جوج عوالم: الحيوانات + المركبات", "nameEn": "Rakibni — 2 worlds: Animals + Vehicles (page B)", "price": 3900, "compareAt": 4400, "stock": 0 }
+  ]
+}
