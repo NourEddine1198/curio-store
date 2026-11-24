@@ -71,6 +71,18 @@ export default function AgentOrder() {
     null;
   const CN = courierNameAr(carrierId);   // «إيكوتراك» / «ZR»
   const TO_CN = toCourierAr(carrierId);  // «لإيكوتراك» / «لـ ZR»
+  // Read through a ref inside the three useCallbacks below, never captured.
+  // They are built on the FIRST render, when the order has not arrived and
+  // carrierId is still null - so a captured name says the Ecotrack one on a
+  // ZR parcel, the exact confusion this screen was changed to remove.
+  // Putting them in the dependency arrays instead would give `load` a new
+  // identity every time the courier resolves, and the effect that calls
+  // `load` would call it again, resolving the courier again: a loop. A ref
+  // has no identity to change, and is current by the time she clicks.
+  const cnRef = useRef(CN);
+  const toCnRef = useRef(TO_CN);
+  cnRef.current = CN;
+  toCnRef.current = TO_CN;
   const [priceMap, setPriceMap] = useState<Record<string, number>>({});
   // The full catalog INCLUDING retired products, so an order holding a
   // discontinued game can still be edited and put back together.
@@ -175,7 +187,9 @@ export default function AgentOrder() {
         .then((p) => {
           setParcel(p?.parcel || null);
           setParcelNote(p?.parcel ? "" : p?.reason === "not_synced_yet"
-            ? `مازال ما تزامنش مع ${CN} — اضغطي «حدّث».` : "");
+            // Named off the reply we just received: inside this same tick the
+            // ref is still one render behind.
+            ? `مازال ما تزامنش مع ${courierNameAr((j.order?.carrier as string | null) ?? null)} — اضغطي «حدّث».` : "");
         })
         .catch(() => {});
     } else {
@@ -202,7 +216,7 @@ export default function AgentOrder() {
   const askReturn = useCallback(async () => {
     const why = window.prompt("علاش تطلبي الإرجاع؟ (اختياري — يتسجّل في التاريخ)");
     if (why === null) return; // cancelled
-    if (!window.confirm(`تأكدي: نطلبو من ${CN} يرجّعو الكولي. ما نجموش نلغيو هذا الطلب بعد.`)) return;
+    if (!window.confirm(`تأكدي: نطلبو من ${cnRef.current} يرجّعو الكولي. ما نجموش نلغيو هذا الطلب بعد.`)) return;
     setBusy(true); setError(""); setMsg("");
     try {
       const res = await fetch(`/api/agent/orders/${orderNumber}/parcel-return`, {
@@ -215,7 +229,7 @@ export default function AgentOrder() {
       setMsg(
         j?.warning
           ? `طلب الإرجاع ✓ — ⚠️ ${j.warning}`
-          : `طلب الإرجاع تبعث ${TO_CN} ✓ — الحالة تتبدل وحدها كي يرفدوه.`
+          : `طلب الإرجاع تبعث ${toCnRef.current} ✓ — الحالة تتبدل وحدها كي يرفدوه.`
       );
       await load(token);
     } catch { setError("مشكل في الشبكة"); }
@@ -231,14 +245,14 @@ export default function AgentOrder() {
     // Enter rewrote our books to match the wrong number — the exact drift this
     // button exists to correct.
     const raw = window.prompt(
-      `المبلغ لي يحصّلو ${CN} (دج).\n${CN} دركا: ${parcel.montant} — عندنا: ${orderTotalNow}`,
+      `المبلغ لي يحصّلو ${cnRef.current} (دج).\n${cnRef.current} دركا: ${parcel.montant} — عندنا: ${orderTotalNow}`,
       String(orderTotalNow || parcel.montant || "")
     );
     if (raw === null) return;
     const montant = Math.round(Number(raw));
     if (!isFinite(montant) || montant <= 0) { setError("المبلغ ماشي صحيح"); return; }
     const adresse = window.prompt("العنوان (خلّيه كيما هو إذا ما تبدّلش)", "") || "";
-    if (!window.confirm(`نبدّلو الكولي في ${CN}:\nالمبلغ → ${montant} دج${adresse ? `\nالعنوان → ${adresse}` : ""}`)) return;
+    if (!window.confirm(`نبدّلو الكولي في ${cnRef.current}:\nالمبلغ → ${montant} دج${adresse ? `\nالعنوان → ${adresse}` : ""}`)) return;
     setBusy(true); setError(""); setMsg("");
     try {
       const res = await fetch(`/api/agent/orders/${orderNumber}/parcel-edit`, {
