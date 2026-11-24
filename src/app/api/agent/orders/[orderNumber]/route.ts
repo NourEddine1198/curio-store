@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { courierNameAr } from "@/lib/courier-name";
 import { moveStock, linesFromItems, applyLineChange } from "@/lib/stock";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { repriceOrder } from "@/lib/order-pricing";
@@ -284,10 +284,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           ? (e.officeCommune != null ? String(e.officeCommune).trim() : (existing.officeCommune ?? ""))
           : (e.commune != null ? String(e.commune).trim() : (existing.commune ?? ""));
       if (!nextCommune) {
-        return {
-          error: deliveryType === "OFFICE" ? "اختاري المكتب" : "اختاري البلدية",
-          code: 400 as const,
-        };
+        // A bare object here is not a reply. Next.js refuses to build a
+        // handler that can return one, and at runtime this path would have
+        // thrown instead of showing her the message it carries.
+        return NextResponse.json(
+          { error: deliveryType === "OFFICE" ? "اختاري المكتب" : "اختاري البلدية" },
+          { status: 400 }
+        );
       }
 
       if (deliveryType === "HOME") {

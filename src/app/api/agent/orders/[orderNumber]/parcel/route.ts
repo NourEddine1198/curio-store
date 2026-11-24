@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { carrierHolding } from "@/lib/carrier";
-import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { courierNameAr } from "@/lib/courier-name";
 import { triageParcel } from "@/lib/suivi";
 
 export const dynamic = "force-dynamic";

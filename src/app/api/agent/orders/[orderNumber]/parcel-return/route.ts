@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { agentFromRequest, ownsOrder, notMine } from "@/lib/agent-guard";
 import { POST_SHIP_ACTIVE } from "@/lib/order-status";
 import { carrierHolding } from "@/lib/carrier";
-import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { courierNameAr } from "@/lib/courier-name";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";

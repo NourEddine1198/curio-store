@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { courierNameAr, toCourierAr } from "@/lib/courier-name";
+import { courierNameAr } from "@/lib/courier-name";
 import { parcelIsStillOurs } from "@/lib/ecotrack";
 import { carrierHolding } from "@/lib/carrier";
 
