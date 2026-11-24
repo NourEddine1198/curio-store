@@ -129,6 +129,15 @@ model Order {
   fbp             String?                   // fb.1.<ts>.<random> — the browser
   userAgent       String?     @db.Text      // read from the request headers, not the client
 
+  // ─── Which offer page the customer saw (split test on our own site) ──
+  // One link, two versions of the offer: each visitor is sent at random to
+  // version A or B and kept there (remembered in their browser), so the two
+  // offers can be compared on profit per 100 visitors. The page sends its
+  // test + version with the order. Null for every order that did not come
+  // through a split page. Visitors are counted in SplitVisitor.
+  splitTest       String?                   // "rakibni-launch" · "rakibni-warm" (past buyers, outside the test)
+  splitVariant    String?                   // "A" | "B"
+
   notes           String?     @db.Text      // Internal notes
 
   createdAt       DateTime    @default(now())
@@ -149,6 +158,33 @@ model Order {
   @@index([handedToDriverAt])
   @@index([utmCampaign])
   @@index([utmContent])
+  @@index([splitTest, splitVariant])
+}
+
+// ─── Split-test visitors (one row per browser per test) ─────
+// The other half of the split test: orders say which version they came from,
+// this says how many people SAW each version, so "profit per 100 visitors"
+// has a real denominator. The browser makes a random id on its first visit,
+// keeps it with its version, and reports each page load; a repeat load only
+// bumps `visits`. Written by POST /api/split/visit, read by /split.
+model SplitVisitor {
+  id          String   @id @default(cuid())
+  visitorId   String                        // random id made by the browser
+  test        String                        // "rakibni-launch"
+  variant     String                        // "A" | "B"
+  visits      Int      @default(1)          // page loads by this browser
+  landing     String?                       // first path seen, e.g. "/rakibni/"
+  utmSource   String?                       // first-touch tags, like on Order
+  utmCampaign String?
+  utmContent  String?
+  referrer    String?  @db.Text
+  ip          String?
+  userAgent   String?  @db.Text
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  @@unique([visitorId, test])
+  @@index([test, variant, firstSeenAt])
 }
 
 // ─── Influencer program ─────────────────────────────────────

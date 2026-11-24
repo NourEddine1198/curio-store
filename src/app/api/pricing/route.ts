@@ -7,7 +7,15 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-const SLUGS = ["roubla", "dlala", "roubla-dlala-pack", "goul-bla-matgoul"];
+const SLUGS = [
+  "roubla", "dlala", "roubla-dlala-pack", "goul-bla-matgoul",
+  // ركّبني: the /rakibni/ page reads its offer prices from here, so a price
+  // changed in the admin is the price the page shows. (A set's own stock is
+  // always 0 — its boxes live on the world rows — so read `price` only.)
+  "rakibni-algeria", "rakibni-animals", "rakibni-vehicles",
+  "rakibni-set-gift", "rakibni-set",
+  "rakibni-duo-algeria-animals", "rakibni-duo-algeria-vehicles", "rakibni-duo-animals-vehicles",
+];
 
 export async function GET() {
   try {

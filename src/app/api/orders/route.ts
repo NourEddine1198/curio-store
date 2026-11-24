@@ -8,6 +8,7 @@ import { signUpsellToken } from "@/lib/upsell-token";
 import { moveStock, availableUnits } from "@/lib/stock";
 import { sendPurchaseToMeta } from "@/lib/meta-capi";
 import { resolveDefaultAgentId } from "@/lib/agent-routing";
+import { cleanSplit, offerMismatch, splitNote } from "@/lib/rakibni";
 
 // ─── Validation helpers ──────────────────────────────────
 
@@ -440,6 +441,10 @@ export async function POST(request: NextRequest) {
       // store API is on another domain so the browser never sends them itself.
       fbc,
       fbp,
+      // Which version of a split-tested offer page this visitor was shown
+      // (the ركّبني launch test). Only known tests/versions are kept.
+      splitTest,
+      splitVariant,
     } = body;
 
     // These come straight off a URL a stranger can type, so treat them as
@@ -679,6 +684,19 @@ export async function POST(request: NextRequest) {
       orderNotes = orderNotes ? orderNotes + " | " + waitlistNote : waitlistNote;
     }
 
+    // Which offer page they were shown — FIRST in the notes, because it decides
+    // the call: each page's upgrade points at its own set (4,400 on A, 4,900 on
+    // B), and a customer must never be quoted the other page's price.
+    const split = cleanSplit(splitTest, splitVariant);
+    let splitLine = splitNote(split);
+    if (offerMismatch(products.map((p) => p.slug), split).length) {
+      const warn = "⚠ فيه عرض ماشي تاع الصفحة لي شافها";
+      splitLine = splitLine ? `${splitLine} | ${warn}` : warn;
+    }
+    if (splitLine) {
+      orderNotes = orderNotes ? splitLine + " | " + orderNotes : splitLine;
+    }
+
     // --- Create order ---
     // If any line is sold out the order opens as WAITLIST, not PENDING. It
     // used to land in PENDING carrying only a note, which is how ~100 orders
@@ -719,6 +737,8 @@ export async function POST(request: NextRequest) {
         // Taken from the request, never from the client — a browser can claim
         // to be anything, but Meta wants the string the request actually carried.
         userAgent: cleanTag(request.headers.get("user-agent"), 400),
+        splitTest: split ? split.test : null,
+        splitVariant: split ? split.variant : null,
         notes: orderNotes,
       },
     });
