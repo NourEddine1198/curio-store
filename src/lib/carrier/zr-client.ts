@@ -13,7 +13,14 @@
 // On 429 they send Retry-After and say plainly: do not replay in a loop.
 // ─────────────────────────────────────────────────────────────
 
-export const ZR_BASE = "https://api.zrexpress.app/api/v1";
+// The one exception to the real address: a LOCAL rehearsal (scripts/localdb.mjs
+// sets LOCAL_TEST_DB=1, never set on Netlify) may point ZR at a fake on this
+// computer, so a test can never create a real parcel. Anything else is ignored.
+const LOCAL_ZR =
+  process.env.LOCAL_TEST_DB === "1" && /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(process.env.ZR_API_BASE_LOCAL || "")
+    ? process.env.ZR_API_BASE_LOCAL!
+    : null;
+export const ZR_BASE = LOCAL_ZR || "https://api.zrexpress.app/api/v1";
 
 /** Bulk is capped at 10/min for the whole account, so keep calls ~6s apart. */
 const BULK_MIN_GAP_MS = 6_500;

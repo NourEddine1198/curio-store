@@ -46,6 +46,15 @@ export function orderDZManagedWhere() {
   };
 }
 
+/** The same rule as orderDZManagedWhere(), for one order already loaded. */
+export function isOrderDZManaged(o: {
+  externalId: string | null;
+  assignedAgentId: string | null;
+  createdAt: Date;
+}): boolean {
+  return !!o.externalId && !o.assignedAgentId && o.createdAt >= ORDERDZ_ERA_START;
+}
+
 const ORDERDZ_BASE_URL =
   process.env.ORDERDZ_API_URL || "https://orderdz.com/api/v1";
 const ORDERDZ_API_KEY = process.env.ORDERDZ_API_KEY || "";
