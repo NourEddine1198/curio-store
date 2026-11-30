@@ -47,6 +47,7 @@ export interface Funnel {
 }
 
 const LEAD_MS = 60 * 1000;
+const ORDER_DEPTH = PAGE_SECTIONS.indexOf("order");
 const JUNK = ["WRONG", "DUPLICATE"];
 
 const emptySteps = (): Steps => ({ stayed: 0, order: 0, plan: 0, form: 0, wilaya: 0, press: 0, placed: 0 });
@@ -98,9 +99,16 @@ export async function buildFunnel(
   for (const r of rows) {
     const side = sides[r.variant];
     if (!side) continue;
+    // Everyone saw the top; a visitor who never reported a section saw only that.
+    const depth = Math.max(0, r.maxSection ? PAGE_SECTIONS.indexOf(r.maxSection) : 0);
     const did: Steps = {
       stayed: r.trackedAt ? 1 : 0,
-      order: r.reachedOrderAt ? 1 : 0,
+      // Passing the offers counts as reaching them: a fast flick (or a jump
+      // to the bottom) can carry someone past before the page's 30%-of-the-
+      // screen check sees the section, yet they reached the questions or the
+      // box below it. Anything done in the offers or the form proves it too.
+      order: r.reachedOrderAt || depth >= ORDER_DEPTH || r.pickedPlanAt || r.startedFormAt ||
+        r.pickedWilayaAt || r.triedSubmitAt || r.placedAt ? 1 : 0,
       plan: r.pickedPlanAt ? 1 : 0,
       form: r.startedFormAt ? 1 : 0,
       wilaya: r.pickedWilayaAt ? 1 : 0,
@@ -111,8 +119,6 @@ export async function buildFunnel(
     side.visitors++;
     for (const k of FUNNEL_STEPS) side.steps[k] += did[k];
     if (r.firstPlan && side.firstPlan[r.firstPlan] != null) side.firstPlan[r.firstPlan]++;
-    // Everyone saw the top; a visitor who never reported a section saw only that.
-    const depth = Math.max(0, r.maxSection ? PAGE_SECTIONS.indexOf(r.maxSection) : 0);
     for (let i = 0; i <= depth; i++) side.sections[PAGE_SECTIONS[i]]++;
     if (r.pickedWilayaAt && r.feeShown != null) {
       if (r.triedSubmitAt || r.placedAt) side._feeP.push(r.feeShown);
