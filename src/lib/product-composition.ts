@@ -27,6 +27,11 @@ export const COMPOSITION: Record<string, GameKind[]> = {
   "rakibni-duo-algeria-animals": ["other", "other"],
   "rakibni-duo-algeria-vehicles": ["other", "other"],
   "rakibni-duo-animals-vehicles": ["other", "other"],
+  // The price test's page B (1,600 a world, 3,200 the set): same boxes.
+  "rakibni-b2-algeria": ["other"],
+  "rakibni-b2-animals": ["other"],
+  "rakibni-b2-vehicles": ["other"],
+  "rakibni-b2-set-gift": ["other", "other", "other"],
 };
 
 export const DEFAULT_COMPOSITION: GameKind[] = ["other"];
@@ -66,6 +71,12 @@ export const PHYSICAL: Record<string, Record<string, number>> = {
   // plus page B's three two-world pairs. See lib/rakibni.ts.
   "rakibni-set-gift": { "rakibni-algeria": 1, "rakibni-animals": 1, "rakibni-vehicles": 1 },
   "rakibni-set": { "rakibni-algeria": 1, "rakibni-animals": 1, "rakibni-vehicles": 1 },
+  // The price test's page B sells the SAME boxes at its own price, so its
+  // single worlds are wrappers too: a 1,600 Algeria takes one Algeria box.
+  "rakibni-b2-algeria": { "rakibni-algeria": 1 },
+  "rakibni-b2-animals": { "rakibni-animals": 1 },
+  "rakibni-b2-vehicles": { "rakibni-vehicles": 1 },
+  "rakibni-b2-set-gift": { "rakibni-algeria": 1, "rakibni-animals": 1, "rakibni-vehicles": 1 },
   "rakibni-duo-algeria-animals": { "rakibni-algeria": 1, "rakibni-animals": 1 },
   "rakibni-duo-algeria-vehicles": { "rakibni-algeria": 1, "rakibni-vehicles": 1 },
   "rakibni-duo-animals-vehicles": { "rakibni-animals": 1, "rakibni-vehicles": 1 },

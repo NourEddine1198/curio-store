@@ -70,13 +70,19 @@ const da = (v: number | null) => (v == null ? "—" : v.toLocaleString("en") + "
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 + "%" : "—");
 
 const TESTS: { key: string; label: string }[] = [
-  { key: "rakibni-launch", label: "Launch test (A vs B)" },
-  { key: "rakibni-warm", label: "Past buyers (warm door, outside the test)" },
+  { key: "rakibni-price", label: "Price test (2,200 vs 1,600)" },
+  { key: "rakibni-carry", label: "Seen before the price test (counted apart)" },
+  { key: "rakibni-launch", label: "First test: A vs ladder (ended 30 Nov)" },
+  { key: "rakibni-warm", label: "Past buyers (warm door, outside the tests)" },
 ];
 
-const OFFER: Record<string, string> = {
-  A: "1 world 2,200 · full collection 4,400 (3rd world free)",
-  B: "Ladder: 1 world 2,200 · 2 worlds 3,900 · full set 4,900",
+const OFFER_A = "1 world 2,200 · full collection 4,400 (3rd world free)";
+const OFFER_B2 = "1 world 1,600 · full collection 3,200 (3rd world free)";
+const OFFER: Record<string, Record<string, string>> = {
+  "rakibni-price": { A: OFFER_A, B: OFFER_B2 },
+  "rakibni-carry": { A: OFFER_A, B: OFFER_B2 },
+  "rakibni-launch": { A: OFFER_A, B: "Ladder: 1 world 2,200 · 2 worlds 3,900 · full set 4,900" },
+  "rakibni-warm": { A: OFFER_A },
 };
 
 const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en"));
@@ -154,7 +160,7 @@ export default function SplitResults() {
 
       {data && (
         <>
-          {data.sides.length === 2 && (
+          {data.verdict.message && (
             <div className={"sp-verdict" + (data.verdict.ready ? " ready" : "")}>{data.verdict.message}</div>
           )}
 
@@ -162,7 +168,7 @@ export default function SplitResults() {
             {data.sides.map((s) => (
               <section className="sp-side" key={s.variant}>
                 <h2>Page {s.variant}</h2>
-                <p className="sp-offer">{OFFER[s.variant]}</p>
+                <p className="sp-offer">{OFFER[data.test]?.[s.variant]}</p>
                 <div className="sp-big">
                   <span>Profit per 100 visitors (estimate, before ads)</span>
                   <b>{n(s.profitPer100)} DA</b>

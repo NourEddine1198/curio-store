@@ -4,15 +4,16 @@ import { verifyUpsellToken } from "@/lib/upsell-token";
 import { applyLineChange, availableUnits } from "@/lib/stock";
 import { holdsStock } from "@/lib/order-status";
 import { physicalUnitsOf } from "@/lib/product-composition";
-import { RAKIBNI_WORLDS, RAKIBNI_DUOS, SPLIT_TESTS, UPGRADE_SET } from "@/lib/rakibni";
+import { cleanSplit, offerFor } from "@/lib/rakibni";
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/orders/[orderNumber]/upgrade
 //
 // The ركّبني thank-you offer. The order already exists (it is saved the moment
 // the customer presses «أكّد الطلب»); this only ever turns ONE line — a single
-// world, or on page B a pair of worlds — into the full collection of the page
-// they were shown: 4,400 on A, 4,900 on B. Same parcel, same delivery fee.
+// world, or on the old ladder a pair of worlds — into the full collection of
+// the page they were shown: 4,400 on A, 3,200 on the price test's B (4,900 on
+// the old ladder). Same parcel, same delivery fee.
 //
 // Narrow on purpose, like /upsell: it cannot set a price, cannot pick the
 // product, cannot change a quantity, and cannot touch an order it was not
@@ -50,11 +51,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     // Which set — decided by the page they were shown, never by the request.
-    const versions = order.splitTest ? SPLIT_TESTS[order.splitTest] : undefined;
-    const target = versions && order.splitVariant && versions.indexOf(order.splitVariant) !== -1
-      ? UPGRADE_SET[order.splitVariant]
-      : undefined;
-    if (!target) return bad("ما كاينش عرض لهاذ الطلب");
+    const offer = offerFor(cleanSplit(order.splitTest, order.splitVariant));
+    if (!offer) return bad("ما كاينش عرض لهاذ الطلب");
+    const target = offer.set;
 
     if (order.items.length !== 1) return bad("ما كاينش عرض لهاذ الطلب");
     const line = order.items[0];
@@ -63,10 +62,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ success: true, alreadyUpgraded: true, orderNumber: num, total: order.total });
     }
     const fromSlug = line.product.slug;
-    const upgradable =
-      RAKIBNI_WORLDS.indexOf(fromSlug) !== -1 ||
-      (order.splitVariant === "B" && RAKIBNI_DUOS.indexOf(fromSlug) !== -1);
-    if (!upgradable || line.quantity !== 1) return bad("ما كاينش عرض لهاذ الطلب");
+    if (offer.upgradeFrom.indexOf(fromSlug) === -1 || line.quantity !== 1) return bad("ما كاينش عرض لهاذ الطلب");
 
     const set = await db.product.findUnique({ where: { slug: target } });
     if (!set || !set.active) return bad("العرض ما كاينش دركا");

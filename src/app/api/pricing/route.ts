@@ -15,6 +15,8 @@ const SLUGS = [
   "rakibni-algeria", "rakibni-animals", "rakibni-vehicles",
   "rakibni-set-gift", "rakibni-set",
   "rakibni-duo-algeria-animals", "rakibni-duo-algeria-vehicles", "rakibni-duo-animals-vehicles",
+  // the price test's page B (1,600 / 3,200)
+  "rakibni-b2-algeria", "rakibni-b2-animals", "rakibni-b2-vehicles", "rakibni-b2-set-gift",
 ];
 
 export async function GET() {

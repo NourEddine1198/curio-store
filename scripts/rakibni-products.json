@@ -1,6 +1,10 @@
 {
-  "_what": "The 8 ركّبني product rows. Prices are the locked launch offer (playbook, 11 Oct 2026). Only the 3 worlds hold stock; sets and pairs take boxes from them (src/lib/product-composition.ts). STOCK: the numbers below are TEST values for the local database. On the live database the 3 world stocks must be the boxes physically on the shelf.",
+  "_what": "The ركّبني product rows. Prices are the locked launch offer (playbook, 11 Oct 2026); the 4 rakibni-b2-* rows (first) are the price test's page B from 30 Nov 2026: same boxes, same names, 1,600 a world and 3,200 the set. Only the 3 plain worlds hold stock; everything else takes boxes from them (src/lib/product-composition.ts). STOCK: the numbers below are TEST values for the local database. On the live database the 3 world stocks must be the boxes physically on the shelf.",
   "products": [
+    { "slug": "rakibni-b2-algeria",  "name": "ركّبني — عالم الجزائر",    "nameEn": "Rakibni — Algeria world (price test B, 1,600)",  "price": 1600, "compareAt": null, "stock": 0 },
+    { "slug": "rakibni-b2-animals",  "name": "ركّبني — عالم الحيوانات",  "nameEn": "Rakibni — Animals world (price test B, 1,600)",  "price": 1600, "compareAt": null, "stock": 0 },
+    { "slug": "rakibni-b2-vehicles", "name": "ركّبني — عالم المركبات",   "nameEn": "Rakibni — Vehicles world (price test B, 1,600)", "price": 1600, "compareAt": null, "stock": 0 },
+    { "slug": "rakibni-b2-set-gift", "name": "ركّبني — المجموعة الكاملة (الثالث هدية)", "nameEn": "Rakibni — full collection, 3rd world free (price test B, 3,200)", "price": 3200, "compareAt": 4800, "stock": 0 },
     { "slug": "rakibni-algeria",  "name": "ركّبني — عالم الجزائر",    "nameEn": "Rakibni — Algeria world",  "price": 2200, "compareAt": null, "stock": 2000 },
     { "slug": "rakibni-animals",  "name": "ركّبني — عالم الحيوانات",  "nameEn": "Rakibni — Animals world",  "price": 2200, "compareAt": null, "stock": 2000 },
     { "slug": "rakibni-vehicles", "name": "ركّبني — عالم المركبات",   "nameEn": "Rakibni — Vehicles world", "price": 2200, "compareAt": null, "stock": 2000 },

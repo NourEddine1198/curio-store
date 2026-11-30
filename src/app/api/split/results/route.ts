@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { physicalUnitsOf } from "@/lib/product-composition";
-import { RAKIBNI_SET_A, RAKIBNI_SET_B, RAKIBNI_DUOS, RAKIBNI_WORLDS, SPLIT_TESTS } from "@/lib/rakibni";
+import { RAKIBNI_WORLDS, SPLIT_TESTS, rakibniKind } from "@/lib/rakibni";
 import { buildFunnel } from "@/lib/split-funnel";
 
 // ─────────────────────────────────────────────────────────────
-// GET /api/split/results?test=rakibni-launch — admin. The split test's
+// GET /api/split/results?test=rakibni-price — admin. The split test's
 // scoreboard, read on /split.
 //
 // Per version: how many people saw it, what they ordered, and the estimated
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
   }
   try {
     const params = new URL(request.url).searchParams;
-    const test = params.get("test") || "rakibni-launch";
+    const test = params.get("test") || "rakibni-price";
     const versions = SPLIT_TESTS[test];
     if (!versions) return NextResponse.json({ error: "unknown test" }, { status: 400 });
 
@@ -127,9 +127,10 @@ export async function GET(request: NextRequest) {
         const slug = it.product?.slug || "";
         const parts = physicalUnitsOf(slug);
         for (const w of RAKIBNI_WORLDS) boxes += (parts[w] || 0) * it.quantity;
-        if (slug === RAKIBNI_SET_A || slug === RAKIBNI_SET_B) { sets += it.quantity; s.confirmedMix.sets += it.quantity; }
-        else if (RAKIBNI_DUOS.indexOf(slug) !== -1) s.confirmedMix.duos += it.quantity;
-        else if (RAKIBNI_WORLDS.indexOf(slug) !== -1) s.confirmedMix.singles += it.quantity;
+        const kind = rakibniKind(slug);
+        if (kind === "set") { sets += it.quantity; s.confirmedMix.sets += it.quantity; }
+        else if (kind === "duo") s.confirmedMix.duos += it.quantity;
+        else if (kind === "single") s.confirmedMix.singles += it.quantity;
       }
       s.boxesConfirmed += boxes;
       s.revenueConfirmed += o.subtotal;
@@ -153,7 +154,9 @@ export async function GET(request: NextRequest) {
     let verdict: { ready: boolean; winner: string | null; gapPct: number | null; message: string } = {
       ready: false, winner: null, gapPct: null, message: "",
     };
-    if (versions.length === 2) {
+    // "rakibni-carry" is not a test (its people saw the page before the price
+    // test), so it never gets a verdict.
+    if (versions.length === 2 && test !== "rakibni-carry") {
       const [a, b] = versions.map((v) => sides[v]);
       const ready = days >= MIN_DAYS && a.confirmed >= MIN_CONFIRMED && b.confirmed >= MIN_CONFIRMED;
       if (!ready) {
