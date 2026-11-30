@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { cleanSplit } from "@/lib/rakibni";
+import { BOT_RE, ID_RE, clean } from "@/lib/split-guard";
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/split/visit — public. The visitor counter of a split test.
@@ -21,10 +22,6 @@ import { cleanSplit } from "@/lib/rakibni";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const ID_RE = /^[a-z0-9]{12,40}$/i;
-// Link previews and crawlers load pages too. Meta checks every ad's landing
-// page, and none of those visits is a person who could buy.
-const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|meta-externalagent|headless|lighthouse|preview/i;
 // More new "visitors" than this from one address in ten minutes is a script
 // (or a test), not a crowd. Past that we stop counting, silently.
 const IP_WINDOW_MS = 10 * 60 * 1000;
@@ -32,21 +29,6 @@ const IP_MAX_NEW = 40;
 
 function done() {
   return new NextResponse(null, { status: 204 });
-}
-
-// Strings only, control characters and quote/angle marks out, length-capped —
-// the same treatment the order route gives the utm tags.
-function clean(v: unknown, max: number): string | null {
-  if (typeof v !== "string") return null;
-  let out = "";
-  for (const ch of v) {
-    const code = ch.charCodeAt(0);
-    if (code < 32 || code === 127) continue;
-    if (ch === "<" || ch === ">" || ch === String.fromCharCode(34) || ch === String.fromCharCode(39)) continue;
-    out += ch;
-  }
-  const s = out.trim().slice(0, max);
-  return s.length ? s : null;
 }
 
 export async function POST(request: NextRequest) {

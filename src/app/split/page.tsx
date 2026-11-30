@@ -18,13 +18,56 @@ type Side = {
   boxesConfirmed: number; revenueConfirmed: number; profitEstimate: number;
   profitPer100: number | null; boxesPer100: number | null; ordersPer100: number | null;
 };
+type Steps = Record<StepKey, number>;
+type FunnelSide = {
+  variant: string; visitors: number; steps: Steps;
+  firstPlan: Record<string, number>; sections: Record<string, number>;
+  feeIfPressed: number | null; feeIfLeft: number | null;
+  errors: { text: string; count: number }[]; ordersInShop: number;
+};
+type Funnel = {
+  since: string | null; sinceFrom: "auto" | "param" | "none";
+  sides: FunnelSide[];
+  ads: { ad: string | null; campaign: string | null; variant: string; visitors: number; steps: Steps }[];
+};
 type Results = {
   test: string; startedAt: string | null; days: number;
   costs: Record<string, number>;
   rules: { minDays: number; minConfirmedPerPage: number; winGap: number };
   sides: Side[];
   verdict: { ready: boolean; winner: string | null; gapPct: number | null; message: string };
+  funnel?: Funnel;
 };
+
+// The funnel, top to bottom. Every row counts the same visitors, so the drop
+// from one row to the next is where people left.
+type StepKey = "stayed" | "order" | "plan" | "form" | "wilaya" | "press" | "placed";
+// "side" = not a gate: the full set is already selected when the page opens,
+// so a visitor can order without ever tapping an offer. The row after it is
+// compared with the row before it.
+const STEPS: { key: StepKey; label: string; short: string; side?: boolean }[] = [
+  { key: "stayed", label: "Stayed 3+ seconds", short: "Stayed" },
+  { key: "order", label: "Reached the offers", short: "Offers" },
+  { key: "plan", label: "Tapped an offer (optional: the set is pre-selected)", short: "Tapped", side: true },
+  { key: "form", label: "Started the form", short: "Form" },
+  { key: "wilaya", label: "Chose a wilaya (delivery fee appears)", short: "Wilaya" },
+  { key: "press", label: "Pressed «أكّد الطلب»", short: "Pressed" },
+  { key: "placed", label: "Order placed (thank-you screen)", short: "Placed" },
+];
+const SECTIONS: { key: string; label: string }[] = [
+  { key: "top", label: "Top (prices visible)" },
+  { key: "how", label: "How it works" },
+  { key: "worlds", label: "The worlds" },
+  { key: "why", label: "Why ركّبني" },
+  { key: "gift", label: "Gift sheets" },
+  { key: "order", label: "Offers + form" },
+  { key: "faq", label: "Questions" },
+  { key: "box", label: "Bottom (the box)" },
+];
+const PLAN_LABEL: Record<string, string> = { one: "1 world", two: "2 worlds", set: "Full set" };
+
+const da = (v: number | null) => (v == null ? "—" : v.toLocaleString("en") + " DA");
+const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 + "%" : "—");
 
 const TESTS: { key: string; label: string }[] = [
   { key: "rakibni-launch", label: "Launch test (A vs B)" },
@@ -152,10 +195,130 @@ export default function SplitResults() {
             packing {data.costs.packing} DA · {Math.round(data.costs.returnRate * 100)}% returns at {data.costs.returnFee} DA.
             Delivery is left out (the customer pays it) and so are ads (the same ad feeds both pages).
           </p>
+
+          {data.funnel && <FunnelView f={data.funnel} />}
         </>
       )}
       <style jsx global>{styles}</style>
     </div></div>
+  );
+}
+
+// ── Where people stop: the order page's drop-off, per version and per ad ──
+function FunnelView({ f }: { f: Funnel }) {
+  if (!f.since) {
+    return (
+      <section className="sp-funnel">
+        <h2>Where people stop</h2>
+        <p className="sp-note">No visitor has reported a step yet. The funnel starts with the first visit after the step tracking went live.</p>
+      </section>
+    );
+  }
+  const since = new Date(f.since).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  return (
+    <section className="sp-funnel">
+      <h2>Where people stop</h2>
+      <p className="sp-sub">
+        Visitors first seen since <b>{since}</b>
+        {f.sinceFrom === "auto" ? ", when step tracking went live" : " (set with ?since=)"}. &ldquo;Kept&rdquo; is the
+        share of the row above who got this far: where it drops is where people left.
+      </p>
+
+      <div className="sp-scroll">
+        <table className="sp-ft">
+          <thead>
+            <tr><th>Step</th>{f.sides.map((s) => <th key={s.variant}>Page {s.variant}</th>)}</tr>
+          </thead>
+          <tbody>
+            <tr><td>Visitors</td>{f.sides.map((s) => <td key={s.variant}><b>{n(s.visitors)}</b></td>)}</tr>
+            {STEPS.map((st, i) => (
+              <tr key={st.key} className={st.side ? "sp-sideRow" : ""}>
+                <td>{st.label}</td>
+                {f.sides.map((s) => {
+                  let j = i - 1;
+                  while (j >= 0 && STEPS[j].side) j--;
+                  const prev = j < 0 ? s.visitors : s.steps[STEPS[j].key];
+                  return (
+                    <td key={s.variant}>
+                      <b>{n(s.steps[st.key])}</b> <span className="sp-pc">{pct(s.steps[st.key], s.visitors)}</span>
+                      <small> · {pct(s.steps[st.key], prev)} kept</small>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            <tr className="sp-check">
+              <td>Check: orders the shop received since then</td>
+              {f.sides.map((s) => <td key={s.variant}>{n(s.ordersInShop)}</td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="sp-grid sp-grid-sm">
+        <section className="sp-side">
+          <h3>How far down they scrolled</h3>
+          <table><tbody>
+            {SECTIONS.map((sec) => (
+              <tr key={sec.key}>
+                <td>{sec.label}</td>
+                {f.sides.map((s) => <td key={s.variant}>{s.variant}: {pct(s.sections[sec.key] || 0, s.visitors)}</td>)}
+              </tr>
+            ))}
+          </tbody></table>
+        </section>
+        <section className="sp-side">
+          <h3>Their first tap, and the delivery fee</h3>
+          <table><tbody>
+            {Object.keys(PLAN_LABEL).map((p) => (
+              <tr key={p}>
+                <td>First tap: {PLAN_LABEL[p]}</td>
+                {f.sides.map((s) => <td key={s.variant}>{s.variant}: {n(s.firstPlan[p] || 0)}</td>)}
+              </tr>
+            ))}
+            <tr>
+              <td>Average fee on screen, those who pressed</td>
+              {f.sides.map((s) => <td key={s.variant}>{s.variant}: {da(s.feeIfPressed)}</td>)}
+            </tr>
+            <tr>
+              <td>…those who saw a fee and left</td>
+              {f.sides.map((s) => <td key={s.variant}>{s.variant}: {da(s.feeIfLeft)}</td>)}
+            </tr>
+          </tbody></table>
+          {f.sides.some((s) => s.errors.length > 0) && (
+            <>
+              <h3>Pressed, never ordered: the last message they saw</h3>
+              {f.sides.map((s) => s.errors.length > 0 && (
+                <ul className="sp-errs" key={s.variant}>
+                  {s.errors.map((e) => <li key={e.text}><b>{s.variant}</b> × {e.count} — <span dir="rtl">{e.text}</span></li>)}
+                </ul>
+              ))}
+            </>
+          )}
+        </section>
+      </div>
+
+      <h3 className="sp-h3">Per ad (utm_content = the Meta ad id)</h3>
+      <div className="sp-scroll">
+        <table className="sp-ft sp-ads">
+          <thead>
+            <tr><th>Ad</th><th>Page</th><th>Visitors</th>{STEPS.slice(1).map((st) => <th key={st.key}>{st.short}</th>)}</tr>
+          </thead>
+          <tbody>
+            {f.ads.map((a) => (
+              <tr key={(a.ad || "") + a.variant}>
+                <td>{a.ad || <i>no ad tag</i>}{a.campaign && <small><br />{a.campaign}</small>}</td>
+                <td>{a.variant}</td>
+                <td><b>{n(a.visitors)}</b></td>
+                {STEPS.slice(1).map((st) => (
+                  <td key={st.key}>{n(a.steps[st.key])} <small>{pct(a.steps[st.key], a.visitors)}</small></td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -192,4 +355,21 @@ const styles = `
   .sp-side td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sp-side small{color:#675b4c}
   .sp-note{color:#675b4c;font-size:.82rem;margin-top:16px;line-height:1.55}
+  .sp-funnel{margin-top:30px;border-top:2px solid #161310;padding-top:16px}
+  .sp-funnel h2{font-size:1.3rem;margin:0 0 4px}
+  .sp-funnel h3{font-size:1rem;margin:0 0 8px}
+  .sp-funnel .sp-sub{display:block;margin-bottom:12px;line-height:1.5}
+  .sp-h3{margin:18px 0 8px !important}
+  .sp-scroll{overflow-x:auto;border:2px solid #161310;border-radius:14px;background:#fffdf7;box-shadow:4px 4px 0 #161310;margin-bottom:16px}
+  .sp-ft{width:100%;border-collapse:collapse;font-size:.88rem}
+  .sp-ft th{text-align:left;background:#161310;color:#fff;padding:8px 10px;white-space:nowrap}
+  .sp-ft td{padding:7px 10px;border-bottom:1px solid #e7dcc6;font-variant-numeric:tabular-nums;vertical-align:top}
+  .sp-ft td small{color:#675b4c}
+  .sp-ft .sp-pc{font-weight:800;color:#0077a8}
+  .sp-ft .sp-check td,.sp-ft .sp-sideRow td{color:#675b4c;font-style:italic}
+  .sp-ads td{white-space:nowrap}
+  .sp-grid-sm{margin-bottom:16px}
+  .sp-grid-sm .sp-side td:last-child{white-space:nowrap}
+  .sp-errs{margin:0 0 10px;padding-left:18px;font-size:.85rem}
+  .sp-errs li{margin:3px 0}
 `;

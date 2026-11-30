@@ -198,6 +198,23 @@ model SplitVisitor {
   firstSeenAt DateTime @default(now())
   lastSeenAt  DateTime @default(now())
 
+  // ── How far down the order page this visitor got (added 30 Nov 2026) ──
+  // Written by POST /api/split/step, which only ever fills an EMPTY step, so
+  // each one is the first time it happened. All null on rows from before the
+  // tracking shipped — /split only reads visitors first seen after the first
+  // trackedAt. Times are the server's clock, not the phone's.
+  trackedAt      DateTime?  // the page reported in (still there ~3 s after load)
+  reachedOrderAt DateTime?  // the offers section filled 30% of the screen, or an «اطلب» button
+  pickedPlanAt   DateTime?  // first tap on an offer card or a world chip
+  firstPlan      String?    // which offer that first tap was: "one" | "two" | "set"
+  startedFormAt  DateTime?  // first focus in a form field (name, phone, wilaya…)
+  pickedWilayaAt DateTime?  // first wilaya chosen = the delivery fee appeared
+  feeShown       Int?       // the LATEST delivery fee on screen, in DA
+  triedSubmitAt  DateTime?  // first press of «أكّد الطلب»
+  lastError      String?    // the latest error the page showed under that button
+  placedAt       DateTime?  // the thank-you screen appeared (order saved)
+  maxSection     String?    // furthest section seen: top how worlds why gift order faq box
+
   @@unique([visitorId, test])
   @@index([test, variant, firstSeenAt])
 }

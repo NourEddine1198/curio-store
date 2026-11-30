@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { physicalUnitsOf } from "@/lib/product-composition";
 import { RAKIBNI_SET_A, RAKIBNI_SET_B, RAKIBNI_DUOS, RAKIBNI_WORLDS, SPLIT_TESTS } from "@/lib/rakibni";
+import { buildFunnel } from "@/lib/split-funnel";
 
 // ─────────────────────────────────────────────────────────────
 // GET /api/split/results?test=rakibni-launch — admin. The split test's
@@ -75,7 +76,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   }
   try {
-    const test = new URL(request.url).searchParams.get("test") || "rakibni-launch";
+    const params = new URL(request.url).searchParams;
+    const test = params.get("test") || "rakibni-launch";
     const versions = SPLIT_TESTS[test];
     if (!versions) return NextResponse.json({ error: "unknown test" }, { status: 400 });
 
@@ -173,11 +175,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Where on the page people stop. Its own window (from when the step
+    // tracking went live), so it never mixes with the verdict's numbers above.
+    const funnel = await buildFunnel(test, versions, params.get("since"), orders);
+
     return NextResponse.json({
       test, startedAt, days, costs: COST,
       rules: { minDays: MIN_DAYS, minConfirmedPerPage: MIN_CONFIRMED, winGap: WIN_GAP },
       sides: versions.map((v) => sides[v]),
       verdict,
+      funnel,
     });
   } catch (error) {
     console.error("GET /api/split/results error:", error);
