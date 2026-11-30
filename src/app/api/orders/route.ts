@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { sendToOrderDZ } from "@/lib/orderdz";
+import { sendToOrderDZ, orderDZEnabled, handOrderToAgent } from "@/lib/orderdz";
 import { sendToConfirmiVoice } from "@/lib/confirmi-voice";
 import { countCapUses } from "@/lib/influencer-stats";
 import { recordCheckoutFailure, pageFromReferer } from "@/lib/checkout-failures";
@@ -769,7 +769,15 @@ export async function POST(request: NextRequest) {
     // Route the order to the default confirmation agent right now, so it lands
     // in a real person's queue instead of a pool nobody owns. Null (no agent
     // exists / lookup failed) is survivable — the owner reassigns it in /admin/.
-    const routedAgentId = await resolveDefaultAgentId();
+    //
+    // EXCEPT while OrderDZ confirms (ORDERDZ_ENABLED): then OrderDZ's call
+    // centre calls, and the order stays unassigned so it never shows on the
+    // agent's board (she sees only her own orders) — one customer, one call.
+    // If OrderDZ does not take it, it is handed to the agent right after the
+    // send below. A WAITLIST order (sold out) always stays with the agent:
+    // OrderDZ must not confirm a box we do not have.
+    const viaOrderDZ = orderDZEnabled() && !hasWaitlistItem;
+    const routedAgentId = viaOrderDZ ? null : await resolveDefaultAgentId();
 
     const order = await db.order.create({
       data: {
@@ -852,9 +860,10 @@ export async function POST(request: NextRequest) {
     }
 
     // --- Auto-send to OrderDZ for confirmation ---
-    // DISABLED (Jul 2026): Curio now confirms in-house via its own console.
-    // Kept behind a flag so it can be re-enabled instantly if ever needed.
-    if (process.env.ORDERDZ_ENABLED === "true") {
+    // Off from Jul 2026 (in-house console); back on 30 Nov 2026 by Nounouti's
+    // decision, behind the same ORDERDZ_ENABLED switch. Whatever OrderDZ does
+    // not take goes straight to the agent console (handOrderToAgent).
+    if (viaOrderDZ) {
     try {
       const confirmationItems = orderItems.map((item) => {
         const product = productById.get(item.productId);
@@ -883,22 +892,28 @@ export async function POST(request: NextRequest) {
         items: confirmationItems,
       });
 
-      if (orderdzResult.externalId) {
+      if (orderdzResult.success && orderdzResult.externalId) {
         await db.order.update({
           where: { id: order.id },
           data: { externalId: orderdzResult.externalId },
         });
+      } else {
+        // Refused (unknown product, wilaya OrderDZ does not list, store off),
+        // or OrderDZ down: a real person must still call.
+        await handOrderToAgent(order.id, order.orderNumber, orderdzResult.error || "unknown");
       }
     } catch (err) {
       console.error("[OrderDZ] Auto-send failed (order saved anyway):", err);
+      await handOrderToAgent(order.id, order.orderNumber, "send crashed");
     }
-    } // end ORDERDZ_ENABLED gate
+    } // end OrderDZ gate
 
     // --- Auto-queue Confirmi Voice (AI confirmation call) ---
     // Mirrors the OrderDZ fire-and-forget pattern. Confirmi schedules
     // an AI confirmation dial ~60-120s later. Env-gated: when
     // CONFIRMI_VOICE_URL/SECRET are unset, this returns silently.
-    try {
+    // Never for an order OrderDZ's people are calling (no second call).
+    if (!viaOrderDZ) try {
       const confirmiItems = orderItems.map((item) => {
         const product = productById.get(item.productId);
         return {

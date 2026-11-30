@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyUpsellToken, UPSELL_PAIR } from "@/lib/upsell-token";
 import { moveStock } from "@/lib/stock";
+import { resyncOrderDZ } from "@/lib/orderdz";
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/orders/[orderNumber]/upsell
@@ -104,6 +105,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         note: `الزبون زاد ${product.name} من العرض المزدوج — الإجمالي ${total} دج`,
       },
     });
+
+    // If OrderDZ already holds this order, swap in the new version there too
+    // (never throws; a no-op while OrderDZ is off).
+    await resyncOrderDZ(order.id, `cross-sell: + ${product.name}`);
 
     return NextResponse.json({ success: true, orderNumber: num, total, added: product.name });
   } catch (error) {

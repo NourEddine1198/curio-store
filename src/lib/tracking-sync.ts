@@ -4,6 +4,13 @@ import { mapZrStatus } from "@/lib/carrier/zr-status";
 import type { TrackingInfo as EcotrackTrackingInfo, ParcelDetail } from "@/lib/carrier";
 import { triageParcel } from "@/lib/suivi";
 import { POST_SHIP_ACTIVE, SHIP_RANK, type StatusKey } from "@/lib/order-status";
+import { orderDZManagedWhere } from "@/lib/orderdz";
+
+// Orders OrderDZ handles end to end are followed by the OrderDZ status sync
+// (src/lib/orderdz-sync.ts), which reads OrderDZ's own word on the parcel.
+// This sync must not ask the courier about them as well: two writers on one
+// order, and a ZR parcel would be asked with keys this store does not hold.
+const NOT_ORDERDZ = { NOT: orderDZManagedWhere() };
 
 // ─────────────────────────────────────────────────────────────
 // TRACKING SYNC — the rescue loop.
@@ -194,6 +201,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
       status: { in: POST_SHIP_ACTIVE as never },
       trackingCode: { not: null },
       OR: [{ shippedAt: { gte: since } }, { shippedAt: null, createdAt: { gte: since } }],
+      ...NOT_ORDERDZ,
     },
     select: {
       id: true, orderNumber: true, status: true, trackingCode: true, carrier: true,
@@ -311,6 +319,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
         status: { in: ["DELIVERED", "RETURNED"] as never },
         trackingCode: { not: null },
         shippedAt: { gte: new Date(Date.now() - 45 * 86400000) },
+        ...NOT_ORDERDZ,
       },
       select: { id: true, trackingCode: true, carrier: true, shippedAt: true },
       orderBy: { shippedAt: "desc" },

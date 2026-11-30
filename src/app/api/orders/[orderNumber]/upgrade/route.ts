@@ -5,6 +5,7 @@ import { applyLineChange, availableUnits } from "@/lib/stock";
 import { holdsStock } from "@/lib/order-status";
 import { physicalUnitsOf } from "@/lib/product-composition";
 import { cleanSplit, offerFor } from "@/lib/rakibni";
+import { resyncOrderDZ } from "@/lib/orderdz";
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/orders/[orderNumber]/upgrade
@@ -105,6 +106,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         note: `الزبون خيّر المجموعة الكاملة من صفحة الشكر — الإجمالي ${total} دج`,
       },
     });
+
+    // If OrderDZ already holds this order, swap in the set there too
+    // (never throws; a no-op while OrderDZ is off).
+    await resyncOrderDZ(order.id, `upgrade: ${line.product.name} -> ${set.name}`);
 
     return NextResponse.json({ success: true, orderNumber: num, total, upgradedTo: set.name });
   } catch (error) {
