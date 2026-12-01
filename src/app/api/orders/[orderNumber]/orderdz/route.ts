@@ -79,13 +79,31 @@ export async function POST(
       );
     }
 
-    // Save external ID if returned
-    if (result.externalId) {
-      await db.order.update({
-        where: { orderNumber: num },
-        data: { externalId: result.externalId },
-      });
-    }
+    // OrderDZ took it: from now on OrderDZ calls, confirms and ships it, and
+    // the OrderDZ status sync brings its status and parcel back into /admin.
+    // ⛔ That sync only follows orders with NO agent (orderDZManagedWhere): an
+    // order left with the default agent stayed PENDING here while OrderDZ had
+    // already confirmed and shipped it (Dec 2026, #1281–#1294). So the agent
+    // lets go of it — unless it was already shipped from our side, where the
+    // courier tracking sync must keep following our own parcel.
+    const handOver = !order.trackingCode;
+    await db.order.update({
+      where: { orderNumber: num },
+      data: {
+        externalId: result.externalId,
+        ...(handOver ? { assignedAgentId: null } : {}),
+      },
+    });
+    await db.orderEvent.create({
+      data: {
+        orderId: order.id,
+        kind: "system",
+        actor: "admin",
+        note: handOver
+          ? "تبعث لـ OrderDZ من /admin: هوما يعيطو ويأكدو ويبعثو، والحالة تتبدّل هنا وحدها."
+          : "تبعث لـ OrderDZ من /admin، بصح الطرد كان مبعوث من عندنا: الحالة تبقى تتبع الطرد تاعنا.",
+      },
+    });
 
     // Re-fetch with full includes for the response
     const updated = await db.order.findUnique({
