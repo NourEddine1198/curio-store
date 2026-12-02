@@ -9,7 +9,8 @@
  * API: https://orderdz.com/api/v1/orders/create
  * Auth: Bearer token
  *
- * WHO CALLS THE CUSTOMER (30 Nov 2026): when ORDERDZ_ENABLED is "true", a new
+ * WHO CALLS THE CUSTOMER (30 Nov 2026): while OrderDZ is on (see
+ * orderDZEnabled — ON by default since 2 Dec 2026), a new
  * order is left UNASSIGNED in our store and only OrderDZ calls. Ikram's board
  * shows only orders assigned to her, so she never sees it — no double call.
  * Anything OrderDZ does not take (refused, down, timed out) is handed straight
@@ -20,9 +21,19 @@ import { db } from "./db";
 import { resolveDefaultAgentId } from "./agent-routing";
 import { sendTelegram } from "./telegram";
 
-/** The one switch: are new orders confirmed by OrderDZ? (Netlify env) */
+/**
+ * The one switch: are new orders confirmed by OrderDZ?
+ *
+ * ON BY DEFAULT since 2 Dec 2026. Nounouti decided on 30 Nov that OrderDZ
+ * confirms every order, but the switch was a Netlify variable that had to be
+ * added by hand — it never was, so for two days every order waited in /admin
+ * and he pushed each one with the button. Now the code says "on", and the
+ * Netlify variable is only a KILL SWITCH: ORDERDZ_ENABLED = false (or 0 / off)
+ * stops sending, and orders go back to the default agent as before.
+ */
 export function orderDZEnabled(): boolean {
-  return process.env.ORDERDZ_ENABLED === "true";
+  const v = String(process.env.ORDERDZ_ENABLED ?? "").trim().toLowerCase();
+  return !(v === "false" || v === "0" || v === "off" || v === "no");
 }
 
 // OrderDZ was switched off on 9 Jul 2026. Every order placed since then was
