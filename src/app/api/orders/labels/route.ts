@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { fetchZrLabels, planLabels, ZR_LABEL_MAX } from "@/lib/carrier/zr-labels";
+import { buildA5Page, fetchZrLabels, planLabels, ZR_LABEL_MAX } from "@/lib/carrier/zr-labels";
 
 // ─── POST /api/orders/labels — print the ZR labels of the ticked orders ───
 //
-// Body: { orderNumbers: number[] }   (one order from the pop-up, or a whole
-// ticked batch from the orders table)
+// Body: { orderNumbers: number[], layout?: "a4" | "a5" }   (one order from the
+// pop-up, or a whole ticked batch from the orders table)
 //
 // Gives back ONE link to a page holding every label (ZR draws it: 4 per A4
-// sheet). Orders that cannot have a ZR label (Ecotrack parcels, not shipped
+// sheet). With layout "a5" it also returns that page re-laid-out as ONE label
+// per A5 sheet, in `html`, for the thermal A5 printer. Orders that cannot have a ZR label (Ecotrack parcels, not shipped
 // yet, a tracking number still being swapped in) come back in `skipped` with a
 // plain reason, so nobody finds out at the printer that a box is missing.
 //
@@ -65,6 +66,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A5: one label per sheet. We download ZR's page, re-lay it out and send the
+    // whole page back for the browser to open (see zr-labels.ts).
+    let html: string | undefined;
+    if (body?.layout === "a5") {
+      const page = await buildA5Page(result.fileUrl);
+      if (!page.ok) {
+        console.error("POST /api/orders/labels — A5:", page.error);
+        return NextResponse.json(
+          { error: "ما قدرناش نحضّرو ورقة A5: " + page.error, skipped: plan.skipped },
+          { status: page.status }
+        );
+      }
+      html = page.html;
+    }
+
     // ZR names the tracking numbers it could not draw; say which ORDERS they are.
     const failedSet = new Set(result.failedTrackingNumbers);
     const failed = plan.wanted.filter((w) => failedSet.has(w.tracking)).map((w) => w.orderNumber);
@@ -72,6 +88,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       fileUrl: result.fileUrl,
+      html,
       labelled: plan.wanted.length - failed.length,
       skipped: plan.skipped,
       failed,
