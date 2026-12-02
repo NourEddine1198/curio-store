@@ -14,8 +14,16 @@
 // there.
 //
 // It owns ONLY the orders in orderDZManagedWhere() (sent to OrderDZ, no agent,
-// placed after OrderDZ's first era). The courier tracking sync skips exactly
-// those, so the two never write to the same order.
+// placed after OrderDZ's first era), and only UNTIL THE BOX LEAVES. OrderDZ
+// never reports anything after "confirmed" (2 Dec 2026: 21 parcels checked,
+// its parcel status empty on every one, while ZR had three delivered). So once
+// OrderDZ has made the ZR parcel, the courier tracking sync reads ZR directly
+// and moves the order on; from the first post-ship status, this sync leaves
+// the status alone, so the two never fight over one order.
+//
+// OrderDZ reports the parcel by ZR's internal id (a UUID). We store ZR's
+// tracking number instead — the courier sync, the money screens and ZR's own
+// app all work on that.
 //
 // What it does NOT do: rewrite an order's lines. If OrderDZ's agent changed
 // the order on the call (an upsell, a different delivery price), the totals
@@ -28,6 +36,7 @@ import { stockMove, type StatusKey } from "./order-status";
 import { moveStock, linesFromItems } from "./stock";
 import { sendTelegram } from "./telegram";
 import { fetchOrderDZOrder, orderDZManagedWhere, type OrderDZOrderView } from "./orderdz";
+import { ZR_PARCEL_ID_RE, zrTrackingNumberForParcelId } from "./carrier/zrexpress-adapter";
 
 /** OrderDZ's order statuses (its OrderController $statusList) → ours. */
 export const ORDERDZ_STATUS_MAP: Record<string, StatusKey> = {
@@ -184,19 +193,31 @@ async function applyOne(o: ScannedOrder, dz: OrderDZOrderView, report: OrderDZSy
   const data: Record<string, unknown> = {};
 
   // ── The parcel: OrderDZ created it (ZR Express from Curio's account) ──
-  const tracking = dz.parcel?.tracking || null;
+  let tracking = dz.parcel?.tracking || null;
+  const carrier = carrierFrom(dz.parcel?.company || null);
+  if (tracking && carrier === "zrexpress" && ZR_PARCEL_ID_RE.test(tracking)) {
+    // Swap ZR's internal id for its tracking number — once. If a tracking
+    // number is already stored, keep it rather than ask ZR on every run. If ZR
+    // can't be asked right now, keep the id: the order still shows a parcel
+    // (so nobody makes a second one) and the next run tries again.
+    const alreadyTranslated = !!o.trackingCode && !ZR_PARCEL_ID_RE.test(o.trackingCode);
+    tracking = alreadyTranslated ? o.trackingCode : (await zrTrackingNumberForParcelId(tracking)) || tracking;
+  }
   if (tracking && tracking !== o.trackingCode) {
     data.trackingCode = tracking;
-    const carrier = carrierFrom(dz.parcel?.company || null);
     if (carrier) data.carrier = carrier;
     report.trackingSet += 1;
   }
 
   // ── The status ──
+  // Once the courier sync has moved the order past "confirmed", ZR is the one
+  // that knows where the box is; OrderDZ would still say "confirmed" and drag
+  // the order backwards.
+  const courierOwnsIt = POST_SHIP.includes(o.status as StatusKey);
   const mapped = ORDERDZ_STATUS_MAP[dz.status];
   if (!mapped) {
     if (dz.status && report.unknownStatuses.indexOf(dz.status) === -1) report.unknownStatuses.push(dz.status);
-  } else if (mapped !== o.status) {
+  } else if (mapped !== o.status && !courierOwnsIt) {
     data.status = mapped;
     const now = new Date();
     // A parcel can only exist for a confirmed order, so an order seen for the

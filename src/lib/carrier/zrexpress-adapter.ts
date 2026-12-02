@@ -159,6 +159,24 @@ async function getParcel(
   return { ok: true, parcel: res.data ?? {} };
 }
 
+/** ZR's parcel ids are UUIDs; its tracking numbers look like "16-UFK4S1E0A7-ZR". */
+export const ZR_PARCEL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The tracking number of a parcel known only by its internal id.
+ *
+ * OrderDZ makes our ZR parcels and reports them by that id, but everything on
+ * our side matches on the tracking number: the courier sync's search, the
+ * money screens, and the number a person types into ZR's own app. Null when
+ * ZR could not be asked (keys missing, ZR down) — the caller retries later.
+ */
+export async function zrTrackingNumberForParcelId(parcelId: string): Promise<string | null> {
+  const cfgRes = readZrConfig();
+  if (!cfgRes.ok) return null;
+  const one = await getParcel(cfgRes.cfg, parcelId);
+  return (one.ok && one.parcel?.trackingNumber) || null;
+}
+
 /** How many pages of our own parcels we will walk looking for a batch. */
 const SEARCH_MAX_PAGES = 6;
 const SEARCH_PAGE_SIZE = 1000;

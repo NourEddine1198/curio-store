@@ -4,13 +4,29 @@ import { mapZrStatus } from "@/lib/carrier/zr-status";
 import type { TrackingInfo as EcotrackTrackingInfo, ParcelDetail } from "@/lib/carrier";
 import { triageParcel } from "@/lib/suivi";
 import { POST_SHIP_ACTIVE, SHIP_RANK, type StatusKey } from "@/lib/order-status";
-import { orderDZManagedWhere } from "@/lib/orderdz";
+import { isOrderDZManaged, orderDZManagedWhere } from "@/lib/orderdz";
+import { ZR_PARCEL_ID_RE } from "@/lib/carrier/zrexpress-adapter";
 
-// Orders OrderDZ handles end to end are followed by the OrderDZ status sync
-// (src/lib/orderdz-sync.ts), which reads OrderDZ's own word on the parcel.
-// This sync must not ask the courier about them as well: two writers on one
-// order, and a ZR parcel would be asked with keys this store does not hold.
+// Orders OrderDZ handles end to end: the OrderDZ status sync
+// (src/lib/orderdz-sync.ts) follows them up to "confirmed" and records the ZR
+// parcel OrderDZ made. OrderDZ itself never says more than "confirmed" — its
+// parcel status stays empty while ZR delivers the box — so from there THIS sync
+// reads ZR directly, exactly as for a parcel we made ourselves. The parcels are
+// in Curio's own ZR account, so our keys can read them. The OrderDZ sync stops
+// touching the status the moment this one moves it past "confirmed".
 const NOT_ORDERDZ = { NOT: orderDZManagedWhere() };
+const ORDERDZ_ZR = { ...orderDZManagedWhere(), carrier: "zrexpress" };
+/** An OrderDZ order is still at one of these when its ZR parcel is first read. */
+const HANDED_TO_ZR: StatusKey[] = ["CONFIRMED", "PROCESSING"];
+
+/**
+ * OrderDZ reports a parcel by ZR's internal id until the OrderDZ sync swaps it
+ * for the tracking number. ZR is searched by tracking number, so an id would
+ * just come back "not found" (and could spend the per-parcel fallback budget).
+ */
+function hasTrackingNumber(o: { trackingCode: string | null }): boolean {
+  return !!o.trackingCode && !ZR_PARCEL_ID_RE.test(o.trackingCode);
+}
 
 // ─────────────────────────────────────────────────────────────
 // TRACKING SYNC — the rescue loop.
@@ -196,20 +212,27 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
   // a March parcel's true outcome). Terminal orders drop out of the scan
   // once frozen, so the window costs nothing after the first pass.
   const since = new Date(Date.now() - 180 * 86400000);
-  const orders = await db.order.findMany({
+  const orders = (await db.order.findMany({
     where: {
-      status: { in: POST_SHIP_ACTIVE as never },
       trackingCode: { not: null },
-      OR: [{ shippedAt: { gte: since } }, { shippedAt: null, createdAt: { gte: since } }],
-      ...NOT_ORDERDZ,
+      AND: [
+        { OR: [{ shippedAt: { gte: since } }, { shippedAt: null, createdAt: { gte: since } }] },
+        {
+          OR: [
+            { status: { in: POST_SHIP_ACTIVE as never }, ...NOT_ORDERDZ },
+            { status: { in: [...HANDED_TO_ZR, ...POST_SHIP_ACTIVE] as never }, ...ORDERDZ_ZR },
+          ],
+        },
+      ],
     },
     select: {
       id: true, orderNumber: true, status: true, trackingCode: true, carrier: true,
       deliveryType: true, deliveredAt: true, returnedAt: true, shippedAt: true,
+      externalId: true, assignedAgentId: true, createdAt: true,
     },
     orderBy: { shippedAt: "desc" },
     take: 500,
-  });
+  })).filter(hasTrackingNumber);
   report.scanned = orders.length;
   if (!orders.length) return report;
 
@@ -276,15 +299,24 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
     if (newRank < oldRank) continue;
     if (newRank === oldRank && mapped !== o.status && oldRank >= 3) continue; // don't shuffle within failure/return
 
+    // An OrderDZ order is picked up at "confirmed": its first word from ZR is
+    // the moment it counts as shipped (the dashboard reads shippedAt).
+    const handover = isOrderDZManaged(o) && HANDED_TO_ZR.includes(o.status as StatusKey);
     const data: Record<string, unknown> = { status: mapped };
+    if (handover && !o.shippedAt) data.shippedAt = new Date();
     if (mapped === "DELIVERED" && !o.deliveredAt) data.deliveredAt = new Date();
     if (mapped === "RETURNED" && !o.returnedAt) data.returnedAt = new Date();
 
-    // Guard: only move if STILL in an active post-ship status. Read-then-
-    // update (not updateMany — updateMany opens a transaction under the
-    // Neon HTTP driver and dies with "Transactions are not supported").
+    // Guard: only move if STILL in an active post-ship status (or, for an
+    // OrderDZ order, still at the status it was handed over in — if OrderDZ
+    // cancelled it in the meantime, leave it cancelled). Read-then-update (not
+    // updateMany — updateMany opens a transaction under the Neon HTTP driver
+    // and dies with "Transactions are not supported").
     const fresh = await db.order.findUnique({ where: { id: o.id }, select: { status: true } });
-    if (!fresh || !POST_SHIP_ACTIVE.includes(fresh.status as StatusKey)) continue;
+    if (!fresh) continue;
+    const stillMovable =
+      POST_SHIP_ACTIVE.includes(fresh.status as StatusKey) || (handover && fresh.status === o.status);
+    if (!stillMovable) continue;
     await db.order.update({ where: { id: o.id }, data });
     await db.orderEvent.create({
       data: { orderId: o.id, kind: "status", status: mapped, actor: carrierForExistingParcel(o), note: info.status || undefined },
@@ -314,17 +346,17 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
   // eat the whole budget, starving the delivered ones completely.
   // Best-effort: a failure here must not undo the status work above.
   try {
-    const recentlyDelivered = await db.order.findMany({
+    const recentlyDelivered = (await db.order.findMany({
       where: {
         status: { in: ["DELIVERED", "RETURNED"] as never },
         trackingCode: { not: null },
         shippedAt: { gte: new Date(Date.now() - 45 * 86400000) },
-        ...NOT_ORDERDZ,
+        OR: [NOT_ORDERDZ, ORDERDZ_ZR],
       },
       select: { id: true, trackingCode: true, carrier: true, shippedAt: true },
       orderBy: { shippedAt: "desc" },
       take: DELIVERED_CACHE_CAP,
-    });
+    })).filter(hasTrackingNumber);
     await cacheParcels(
       [...orders.slice(0, ACTIVE_CACHE_CAP), ...recentlyDelivered],
       report
