@@ -82,7 +82,10 @@ interface ZrParcel {
   lastSituationUpdateAt?: string;
   state?: { id?: string; name?: string };
   situation?: { id?: string; name?: string; slug?: string; description?: string };
-  deliveryAddress?: { hubName?: string; district?: string; city?: string };
+  // hubId is set only on stop-desk parcels: the office the customer collects from.
+  deliveryAddress?: { hubId?: string; hubName?: string; district?: string; city?: string };
+  /** The ZR office the parcel is in right now. */
+  lastLocationHubId?: string;
   deliveryPerson?: {
     firstName?: string;
     lastName?: string;
@@ -147,6 +150,20 @@ function toParcelDetail(p: ZrParcel, tracking: string): ParcelDetail {
     activity,
     comments,
   };
+}
+
+/**
+ * Is the parcel in the office its customer collects from? ZR says "in an
+ * office" (`confirme_au_bureau`) at the start of the trip as well as at the
+ * end, so the state alone can't tell. A home parcel is never waiting at a
+ * counter for its customer; a stop-desk one is when the office it is in is
+ * the office it is going to. Null when ZR didn't give us both offices.
+ */
+function atDestinationOffice(p: ZrParcel): boolean | null {
+  if (p.deliveryType && !/pickup/i.test(p.deliveryType)) return false;
+  const here = p.lastLocationHubId;
+  const goingTo = p.deliveryAddress?.hubId;
+  return here && goingTo ? here === goingTo : null;
 }
 
 /** One GET per tracking number. Their own advice: use this, not the search. */
@@ -593,6 +610,7 @@ export const zrexpressCarrier: Carrier = {
         carrier: "zrexpress",
         rawState: p.state?.name ?? null,
         rawSituation: p.situation?.name ?? p.situation?.slug ?? null,
+        atDestinationOffice: atDestinationOffice(p),
       };
     }
     return { ok: r.ok, error: r.error, info };

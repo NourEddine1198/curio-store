@@ -263,7 +263,10 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
         ? mapZrStatus({
             state: info.rawState,
             situation: info.rawSituation,
-            deliveryType: o.deliveryType as "HOME" | "OFFICE",
+            // ZR's own home/stop-desk flag wins over ours: OrderDZ's agents
+            // switch it on the call (#1291: office on our side, door at ZR).
+            deliveryType: info.stopDesk == null ? (o.deliveryType as "HOME" | "OFFICE") : info.stopDesk ? "OFFICE" : "HOME",
+            atDestinationOffice: info.atDestinationOffice,
           })
         : mapEcotrackStatus(info.status, info.lastActivityStatus, o.deliveryType as "HOME" | "OFFICE");
     if (!mapped) {
@@ -296,8 +299,13 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
     if (mapped === o.status) continue;
     const oldRank = SHIP_RANK[o.status] ?? 0;
     const newRank = SHIP_RANK[mapped] ?? 0;
-    if (newRank < oldRank) continue;
-    if (newRank === oldRank && mapped !== o.status && oldRank >= 3) continue; // don't shuffle within failure/return
+    // Except while a ZR parcel is still on the move (shipped → in transit →
+    // out for delivery / at the office): ZR's workflow genuinely goes from an
+    // office back onto the road (`confirme_au_bureau` → `vers_wilaya`), so its
+    // current word wins. A failure, a return or a delivery still never undoes.
+    // Outside that, never backwards, and no shuffling within failure/return.
+    const zrStillMoving = info.carrier === "zrexpress" && oldRank <= 3 && newRank <= 3;
+    if (!zrStillMoving && (newRank < oldRank || (newRank === oldRank && oldRank >= 3))) continue;
 
     // An OrderDZ order is picked up at "confirmed": its first word from ZR is
     // the moment it counts as shipped (the dashboard reads shippedAt).

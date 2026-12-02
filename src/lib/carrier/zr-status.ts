@@ -102,6 +102,11 @@ export interface ZrStatusInput {
   deliveryType: "HOME" | "OFFICE";
   /** True when ZR has flagged the parcel as a return. */
   isReturn?: boolean;
+  /**
+   * Is the parcel sitting in the very office the customer collects from?
+   * Null when ZR did not say. See the `confirme_au_bureau` note below.
+   */
+  atDestinationOffice?: boolean | null;
 }
 
 /**
@@ -115,7 +120,19 @@ export function mapZrStatus(input: ZrStatusInput): StatusKey | null {
   const state = norm(input.state);
   if (!state) return null;
 
-  const base = STATE_MAP[state];
+  let base = STATE_MAP[state];
+
+  // `confirme_au_bureau` / `confirme_chez_partenaire` only mean "inside a ZR
+  // office". ZR uses them at BOTH ends: the first office that receives our
+  // box in Algiers (then `vers_wilaya` sends it on), and the counter where a
+  // stop-desk customer collects it. Reading every one as "waiting for the
+  // customer" froze 13 parcels at AT_STOPDESK on 2 Dec while ZR was still
+  // driving them to their wilaya. It is the customer's counter only when the
+  // office it is in is the office it is going to.
+  if (base === "AT_STOPDESK") {
+    const waitingForCustomer = input.atDestinationOffice ?? input.deliveryType === "OFFICE";
+    if (!waitingForCustomer) base = "IN_TRANSIT";
+  }
 
   // A failed attempt outranks the state it happened in: a parcel sitting in
   // `sortie_en_livraison` after "Ne répond pas 2" is the agent's problem, not

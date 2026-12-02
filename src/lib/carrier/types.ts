@@ -51,6 +51,8 @@ export interface TrackingInfo extends EcotrackTrackingInfo {
   rawState?: string | null;
   /** The courier's own situation / sub-status, exactly as they said it. */
   rawSituation?: string | null;
+  /** ZR only: is the parcel in the office the customer collects from? Null = unknown. */
+  atDestinationOffice?: boolean | null;
 }
 
 export interface CreateResult {
