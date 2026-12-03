@@ -13,13 +13,15 @@
  * orderDZEnabled — ON by default since 2 Dec 2026), a new
  * order is left UNASSIGNED in our store and only OrderDZ calls. Ikram's board
  * shows only orders assigned to her, so she never sees it — no double call.
- * Anything OrderDZ does not take (refused, down, timed out) is handed straight
- * to the default agent by handOrderToAgent(), with a Telegram alert.
+ * Anything OrderDZ does not take (refused, down) is handed straight to the
+ * default agent by handOrderToAgent(), with a Telegram alert. A SLOW answer is
+ * not a refusal (3 Dec 2026): see leaveWithOrderDZForCheck().
  */
 
 import { db } from "./db";
 import { resolveDefaultAgentId } from "./agent-routing";
 import { sendTelegram } from "./telegram";
+import { orderDZLines, orderDZNotes } from "./orderdz-lines";
 
 /**
  * The one switch: are new orders confirmed by OrderDZ?
@@ -70,78 +72,9 @@ const ORDERDZ_BASE_URL =
   process.env.ORDERDZ_API_URL || "https://orderdz.com/api/v1";
 const ORDERDZ_API_KEY = process.env.ORDERDZ_API_KEY || "";
 
-// ─── SKU Mapping ─────────────────────────────────────────────
-// Maps our product slugs to OrderDZ's internal SKU codes.
-// If we add a new product, add its SKU here too.
-// ⛔ OrderDZ REFUSES the whole order when one line's SKU is unknown to it,
-// so a product missing from this map (or from the OrderDZ catalogue) means
-// its orders never reach the call centre.
-const SKU_MAP: Record<string, string> = {
-  "goul-bla-matgoul": "PRDPQBZQ",
-  roubla: "PRDAISNA",
-  "eid-2026-bundle": "PRDAYLRL",
-  // Added 30 Nov 2026 (created in OrderDZ with these codes).
-  dlala: "DLALA",
-  "roubla-dlala-pack": "ROUBLA-DLALA-PACK",
-};
-
-// ─── ركّبني in OrderDZ (Nounouti's design, 30 Nov 2026) ─────────
-// ONE OrderDZ product «ركّبني» (sku RKB, id 3113) with a choice «العالم»
-// (3 worlds, 2,200 each) and two OrderDZ offers: «عالم واحد» 1 for 2,200 and
-// «المجموعة الكاملة (الثالث هدية)» 3 for 4,400 — the offers are for the
-// agents' upsell during the call.
-// Each order line carries its own price (2,200 on page A, 1,600 on the price
-// test's page B); the page side is in the order notes for the agent.
-const RAKIBNI_WORLDS: Record<string, { sku: string; world: string; name: string }> = {
-  algeria: { sku: "RKB-ALGERIA", world: "الجزائر", name: "ركّبني — عالم الجزائر" },
-  animals: { sku: "RKB-ANIMALS", world: "الحيوانات", name: "ركّبني — عالم الحيوانات" },
-  vehicles: { sku: "RKB-VEHICLES", world: "المركبات", name: "ركّبني — عالم المركبات" },
-};
-const RAKIBNI_SINGLE: Record<string, string> = {
-  "rakibni-algeria": "algeria",
-  "rakibni-animals": "animals",
-  "rakibni-vehicles": "vehicles",
-  "rakibni-b2-algeria": "algeria",
-  "rakibni-b2-animals": "animals",
-  "rakibni-b2-vehicles": "vehicles",
-};
-// ⛔ A set is sent as THREE lines, one per world (two paid, the third at 0),
-// never as «world × 3»: OrderDZ's offer counts copies of ONE choice, so a
-// single line would read «عالم الجزائر × 3» and be packed as three Algeria boxes.
-const RAKIBNI_SETS = ["rakibni-set-gift", "rakibni-b2-set-gift", "rakibni-set"];
-const RAKIBNI_SET_OFFER = "المجموعة الكاملة (الثالث هدية)";
-
-interface OrderDZLine {
-  item_name: string;
-  price: number;
-  quantity: number;
-  sku: string;
-  variant_name?: string;
-  offer_name?: string;
-}
-
-/** One store line → the OrderDZ line(s) it becomes. */
-function toOrderDZLines(item: OrderForConfirmation["items"][number]): OrderDZLine[] {
-  const single = RAKIBNI_SINGLE[item.slug];
-  if (single) {
-    const w = RAKIBNI_WORLDS[single];
-    return [{ item_name: w.name, price: item.unitPrice, quantity: item.quantity, sku: w.sku, variant_name: w.world }];
-  }
-  if (RAKIBNI_SETS.indexOf(item.slug) !== -1) {
-    // Two paid halves that add up to the set price exactly, the third free.
-    const first = Math.floor(item.unitPrice / 2);
-    const prices = [first, item.unitPrice - first, 0];
-    return ["algeria", "animals", "vehicles"].map((k, i) => ({
-      item_name: RAKIBNI_WORLDS[k].name,
-      price: prices[i],
-      quantity: item.quantity,
-      sku: RAKIBNI_WORLDS[k].sku,
-      variant_name: RAKIBNI_WORLDS[k].world,
-      offer_name: RAKIBNI_SET_OFFER,
-    }));
-  }
-  return [{ item_name: item.productName, price: item.unitPrice, quantity: item.quantity, sku: SKU_MAP[item.slug] || "" }];
-}
+// The product lines and note OrderDZ gets (SKU codes, ركّبني worlds, the
+// Roubla+Dlala pack, discounts folded into the prices) live in
+// orderdz-lines.ts: no database there, so they can be checked on their own.
 
 interface OrderForConfirmation {
   orderNumber: number;
@@ -169,7 +102,15 @@ interface OrderDZResult {
   success: boolean;
   externalId: string | null;
   error?: string;
+  /** No answer within our wait. NOT a refusal: OrderDZ may still save it. */
+  timedOut?: boolean;
 }
+
+/**
+ * The externalId we keep when OrderDZ did not answer in time: "OrderDZ
+ * probably holds it, the OrderDZ sync will tell". See leaveWithOrderDZForCheck.
+ */
+export const ORDERDZ_UNCONFIRMED = "unconfirmed";
 
 /**
  * Send a new order to OrderDZ for phone confirmation.
@@ -200,8 +141,10 @@ export async function sendToOrderDZ(
       stop_desk: order.deliveryType === "OFFICE" ? 1 : 0,
       shipping_price: order.deliveryPrice,
       total: order.total,
-      notes: order.notes || "",
-      items: order.items.flatMap(toOrderDZLines),
+      // The lines add up to exactly `total` (see orderdz-lines.ts): OrderDZ
+      // re-adds them when an agent confirms, and that sum is what ZR collects.
+      notes: orderDZNotes(order),
+      items: orderDZLines(order),
     };
 
     const url = `${ORDERDZ_BASE_URL}/orders/create`;
@@ -275,6 +218,14 @@ export async function sendToOrderDZ(
     // relies on that), so never store the string "null".
     return { success: true, externalId: externalId != null ? String(externalId) : "sent" };
   } catch (error) {
+    // Our 2-second wait ran out. That is NOT a refusal: on 3 Dec 2026 OrderDZ
+    // saved #1325 about 35 s after we stopped waiting, while we had already
+    // told the founder it was lost and moved it to the agent console. A
+    // timeout means "not sure": see leaveWithOrderDZForCheck.
+    if ((error as { name?: string } | null)?.name === "AbortError") {
+      console.warn(`[OrderDZ] #${order.orderNumber}: no answer within 2 s, the OrderDZ sync will check it`);
+      return { success: false, externalId: null, error: "timeout", timedOut: true };
+    }
     console.error("[OrderDZ] Failed to send order:", error);
     return { success: false, externalId: null, error: "network_error" };
   }
@@ -356,6 +307,30 @@ export async function handOrderToAgent(orderId: string, orderNumber: number, why
     );
   } catch (error) {
     console.error(`[OrderDZ] handOrderToAgent #${orderNumber} failed:`, error);
+  }
+}
+
+/**
+ * OrderDZ did not answer in time (sendToOrderDZ → timedOut). The order stays
+ * with OrderDZ (externalId set, no agent), so the OrderDZ sync looks it up at
+ * its next run (every 30 min, 07:16–21:46 Algeria): if OrderDZ has it, its
+ * status simply starts following; if not, the sync flags it and sends the
+ * founder a Telegram to resend it from /admin. No false alarm, no order put
+ * in a console that OrderDZ is also calling. Never throws.
+ */
+export async function leaveWithOrderDZForCheck(orderId: string, what: string): Promise<void> {
+  try {
+    await db.order.update({ where: { id: orderId }, data: { externalId: ORDERDZ_UNCONFIRMED } });
+    await db.orderEvent.create({
+      data: {
+        orderId,
+        kind: "system",
+        actor: "system",
+        note: `OrderDZ ما جاوبش في الوقت (${what}). الطلب يبقى عندهم والمزامنة تتأكد منو في أقل من 30 دقيقة: إلا ما لقاتوش، يجي ميساج تيليغرام.`,
+      },
+    });
+  } catch (error) {
+    console.error("[OrderDZ] leaveWithOrderDZForCheck failed:", error);
   }
 }
 
@@ -477,6 +452,11 @@ export async function resyncOrderDZ(orderId: string, what: string): Promise<void
             note: `OrderDZ: تبعث الطلب من جديد بعد التبديل (${what}).`,
           },
         });
+        return;
+      }
+      // Slow, not refused: OrderDZ may well have the new version already.
+      if (sent.timedOut) {
+        await leaveWithOrderDZForCheck(order.id, `resend after ${what}`);
         return;
       }
       // Cancelled there, refused on the way back: nobody holds it any more.

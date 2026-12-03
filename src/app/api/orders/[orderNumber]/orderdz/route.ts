@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { sendToOrderDZ } from "@/lib/orderdz";
+import { sendToOrderDZ, ORDERDZ_UNCONFIRMED } from "@/lib/orderdz";
 
 // Admin key — MUST be set in environment. No default = no access.
 const ADMIN_KEY = process.env.ADMIN_KEY;
@@ -72,7 +72,10 @@ export async function POST(
       items: confirmationItems,
     });
 
-    if (!result.success) {
+    // A timeout is not a refusal (OrderDZ often saves it anyway, see
+    // leaveWithOrderDZForCheck): treat it as sent, so nobody presses again and
+    // makes a double; the OrderDZ sync confirms within 30 min or alerts.
+    if (!result.success && !result.timedOut) {
       return NextResponse.json(
         { error: result.error || "فشل الإرسال إلى OrderDZ" },
         { status: 502 }
@@ -90,7 +93,7 @@ export async function POST(
     await db.order.update({
       where: { orderNumber: num },
       data: {
-        externalId: result.externalId,
+        externalId: result.success ? result.externalId : ORDERDZ_UNCONFIRMED,
         ...(handOver ? { assignedAgentId: null } : {}),
       },
     });
@@ -99,9 +102,10 @@ export async function POST(
         orderId: order.id,
         kind: "system",
         actor: "admin",
-        note: handOver
+        note: (handOver
           ? "تبعث لـ OrderDZ من /admin: هوما يعيطو ويأكدو ويبعثو، والحالة تتبدّل هنا وحدها."
-          : "تبعث لـ OrderDZ من /admin، بصح الطرد كان مبعوث من عندنا: الحالة تبقى تتبع الطرد تاعنا.",
+          : "تبعث لـ OrderDZ من /admin، بصح الطرد كان مبعوث من عندنا: الحالة تبقى تتبع الطرد تاعنا.") +
+          (result.timedOut ? " (OrderDZ ما جاوبش في الوقت: المزامنة تتأكد في أقل من 30 دقيقة.)" : ""),
       },
     });
 
@@ -119,7 +123,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      externalId: result.externalId || null,
+      externalId: result.success ? result.externalId || null : ORDERDZ_UNCONFIRMED,
       order: updated,
     });
   } catch (error) {

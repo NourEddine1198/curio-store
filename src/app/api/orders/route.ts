@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { sendToOrderDZ, orderDZEnabled, handOrderToAgent } from "@/lib/orderdz";
+import { sendToOrderDZ, orderDZEnabled, handOrderToAgent, leaveWithOrderDZForCheck } from "@/lib/orderdz";
 import { sendToConfirmiVoice } from "@/lib/confirmi-voice";
 import { countCapUses } from "@/lib/influencer-stats";
 import { recordCheckoutFailure, pageFromReferer } from "@/lib/checkout-failures";
@@ -897,6 +897,10 @@ export async function POST(request: NextRequest) {
           where: { id: order.id },
           data: { externalId: orderdzResult.externalId },
         });
+      } else if (orderdzResult.timedOut) {
+        // Slow, not refused: OrderDZ often saves it anyway. The OrderDZ sync
+        // checks within 30 min and alerts only if OrderDZ really lacks it.
+        await leaveWithOrderDZForCheck(order.id, "checkout");
       } else {
         // Refused (unknown product, wilaya OrderDZ does not list, store off),
         // or OrderDZ down: a real person must still call.

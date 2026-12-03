@@ -157,7 +157,7 @@ export async function runOrderDZSync(): Promise<OrderDZSyncReport> {
           report.notFound += 1;
           if (await flagOnce(o.id, "OrderDZ ما لقاش هاذ الطلب عندو (ممكن تمسح). لازم يتبعث من جديد من /admin.")) {
             report.flagged += 1;
-            alerts.push(`#${o.orderNumber}: OrderDZ no longer has this order - resend it from /admin`);
+            alerts.push(`#${o.orderNumber}: OrderDZ does not have this order (deleted there, or it never arrived) - resend it from /admin`);
           }
         } else {
           report.errors += 1;
