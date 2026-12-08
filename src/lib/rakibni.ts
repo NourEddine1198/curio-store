@@ -47,7 +47,7 @@
 export const RAKIBNI_WORLDS = ["rakibni-algeria", "rakibni-animals", "rakibni-vehicles"];
 
 /** The full collection, at the prices of the different offers. */
-export const RAKIBNI_SET_A = "rakibni-set-gift"; // 4,400 — page A and past buyers
+export const RAKIBNI_SET_A = "rakibni-set-gift"; // 3,800 since 8 Dec 2026 (was 4,400) — everyone's set
 export const RAKIBNI_SET_B = "rakibni-set"; // 4,900 — the ladder (retired)
 export const RAKIBNI_SET_B2 = "rakibni-b2-set-gift"; // 3,200 — price test, page B
 
@@ -132,7 +132,7 @@ export function offerFor(split: Split | null): Offer | null {
  * pages (the version is fixed per browser), so it means a hand-made request or
  * someone who saw both offers. We still take the order (goodwill beats a lost
  * customer, and the price is the product's own either way) and flag it for the
- * agent. With no door at all, only the plain 2,200 worlds go unflagged.
+ * agent. With no door at all, only the plain worlds (1,900 since 8 Dec) go unflagged.
  */
 export function offerMismatch(slugs: string[], split: Split | null): string[] {
   const offer = offerFor(split);
@@ -172,7 +172,9 @@ export function splitNote(split: Split | null, prices?: { world: number; set: nu
   if (split.test === "rakibni-launch") return `ركّبني: صفحة ${split.variant}`;
   const nums = prices ? ` — عالم ${da(prices.world)} · المجموعة ${da(prices.set)} (الثالث هدية)` : "";
   if (split.test === "rakibni-warm") return `ركّبني: عائلة كيوريو${nums}`;
-  if (split.test === "rakibni-one" || split.test === "rakibni-back") return `ركّبني: سعر واحد${nums}`;
+  if (split.test === "rakibni-one") return `ركّبني: سعر واحد${nums}`;
+  // Back from the 1,600 page (price test, side B): they may expect 1,600 on the call.
+  if (split.test === "rakibni-back") return `ركّبني: سعر واحد${nums}${split.variant === "B" ? " (شاف 1,600 قبل)" : ""}`;
   // A page opened before 8 Dec: say which side, and its own prices.
   if (split.test === "rakibni-price" || split.test === "rakibni-carry") return `ركّبني: صفحة ${split.variant}${nums}`;
   return null;

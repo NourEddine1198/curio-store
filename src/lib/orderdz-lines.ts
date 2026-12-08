@@ -52,11 +52,12 @@ const PACK_NAME = "باك روبلة + دلالة";
 
 // ─── ركّبني in OrderDZ (Nounouti's design, 30 Nov 2026) ─────────
 // ONE OrderDZ product «ركّبني» (sku RKB, id 3113) with a choice «العالم»
-// (3 worlds, 2,200 each) and two OrderDZ offers: «عالم واحد» 1 for 2,200 and
-// «المجموعة الكاملة (الثالث هدية)» 3 for 4,400 — the offers are for the
-// agents' upsell during the call.
-// Each order line carries its own price (2,200 on page A, 1,600 on the price
-// test's page B); the page side is in the order notes for the agent.
+// (3 worlds, 1,900 each since 8 Dec 2026; 2,200 before) and two OrderDZ
+// offers: «عالم واحد» 1 for 1,900 and «المجموعة الكاملة (الثالث هدية)» 3 for
+// 3,800 — the offers are for the agents' upsell during the call.
+// Each order line carries its own price (1,900 since 8 Dec; until then 2,200
+// on page A, 1,600 on the price test's page B); the page side is in the
+// order notes for the agent.
 const RAKIBNI_WORLDS: Record<string, { sku: string; world: string; name: string }> = {
   algeria: { sku: "RKB-ALGERIA", world: "الجزائر", name: "ركّبني — عالم الجزائر" },
   animals: { sku: "RKB-ANIMALS", world: "الحيوانات", name: "ركّبني — عالم الحيوانات" },

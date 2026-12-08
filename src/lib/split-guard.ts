@@ -37,7 +37,7 @@ export const PAGE_SECTIONS_V2 = ["top", "how", "order", "worlds", "why", "gift",
 // read back later, a warm visitor first seen from this moment counts as v2.
 // ⛔ If the switch day moves, move this date with it.
 const V2_ONLY = ["rakibni-one", "rakibni-back"];
-export const PAGE_V2_FROM = new Date("2026-12-07T23:00:00Z"); // Tue 8 Dec 2026 (switch day), 00:00 Algeria
+export const PAGE_V2_FROM = new Date("2026-12-08T08:04:22Z"); // Tue 8 Dec 2026, the minute page v2 went live
 
 /** The section order of the page this visitor was on. */
 export function pageSections(test: string, v2: boolean): string[] {
