@@ -11,7 +11,7 @@ import { resolveDefaultAgentId } from "@/lib/agent-routing";
 import { zrOfficeExists, resolveDesk } from "@/lib/carrier/zr-territories";
 import { ecotrackDeskExists } from "@/lib/carrier/ecotrack-territories";
 import { priceDelivery } from "@/lib/carrier/pricing";
-import { cleanSplit, offerMismatch, splitNote } from "@/lib/rakibni";
+import { cleanSplit, offerMismatch, offerPriceSlugs, splitNote } from "@/lib/rakibni";
 
 // ─── Validation helpers ──────────────────────────────────
 
@@ -749,10 +749,27 @@ export async function POST(request: NextRequest) {
     }
 
     // Which offer page they were shown — FIRST in the notes, because it decides
-    // the call: each page's upgrade points at its own set (4,400 on A, 4,900 on
-    // B), and a customer must never be quoted the other page's price.
+    // the call: each page's upgrade points at its own set, and a customer must
+    // never be quoted another page's price. The prices in the note are read
+    // from that offer's own product rows right now, so they are always the
+    // ones this order was charged at. A failed read only drops the numbers.
     const split = cleanSplit(splitTest, splitVariant);
-    let splitLine = splitNote(split);
+    let notePrices: { world: number; set: number } | null = null;
+    const priceSlugs = offerPriceSlugs(split);
+    if (priceSlugs) {
+      try {
+        const rows = await db.product.findMany({
+          where: { slug: { in: [priceSlugs.world, priceSlugs.set] } },
+          select: { slug: true, price: true },
+        });
+        const world = rows.find((r) => r.slug === priceSlugs.world)?.price;
+        const set = rows.find((r) => r.slug === priceSlugs.set)?.price;
+        if (world && set) notePrices = { world, set };
+      } catch {
+        notePrices = null;
+      }
+    }
+    let splitLine = splitNote(split, notePrices);
     if (offerMismatch(products.map((p) => p.slug), split).length) {
       const warn = "⚠ فيه عرض ماشي تاع الصفحة لي شافها";
       splitLine = splitLine ? `${splitLine} | ${warn}` : warn;

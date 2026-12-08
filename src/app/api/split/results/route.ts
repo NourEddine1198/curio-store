@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { physicalUnitsOf } from "@/lib/product-composition";
-import { RAKIBNI_WORLDS, SPLIT_TESTS, rakibniKind } from "@/lib/rakibni";
+import { NOT_A_TEST, RAKIBNI_WORLDS, SPLIT_TESTS, rakibniKind } from "@/lib/rakibni";
 import { buildFunnel } from "@/lib/split-funnel";
 
 // ─────────────────────────────────────────────────────────────
-// GET /api/split/results?test=rakibni-price — admin. The split test's
+// GET /api/split/results?test=rakibni-one — admin. The split test's
 // scoreboard, read on /split.
 //
 // Per version: how many people saw it, what they ordered, and the estimated
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
   }
   try {
     const params = new URL(request.url).searchParams;
-    const test = params.get("test") || "rakibni-price";
+    const test = params.get("test") || "rakibni-one";
     const versions = SPLIT_TESTS[test];
     if (!versions) return NextResponse.json({ error: "unknown test" }, { status: 400 });
 
@@ -154,9 +154,9 @@ export async function GET(request: NextRequest) {
     let verdict: { ready: boolean; winner: string | null; gapPct: number | null; message: string } = {
       ready: false, winner: null, gapPct: null, message: "",
     };
-    // "rakibni-carry" is not a test (its people saw the page before the price
-    // test), so it never gets a verdict.
-    if (versions.length === 2 && test !== "rakibni-carry") {
+    // Only a real A/B test gets a verdict: not the one-price page, not the
+    // people counted apart because they saw an earlier page (NOT_A_TEST).
+    if (versions.length === 2 && NOT_A_TEST.indexOf(test) === -1) {
       const [a, b] = versions.map((v) => sides[v]);
       const ready = days >= MIN_DAYS && a.confirmed >= MIN_CONFIRMED && b.confirmed >= MIN_CONFIRMED;
       if (!ready) {

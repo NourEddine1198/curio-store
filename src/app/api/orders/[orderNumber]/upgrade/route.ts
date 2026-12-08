@@ -13,8 +13,9 @@ import { resyncOrderDZ } from "@/lib/orderdz";
 // The ركّبني thank-you offer. The order already exists (it is saved the moment
 // the customer presses «أكّد الطلب»); this only ever turns ONE line — a single
 // world, or on the old ladder a pair of worlds — into the full collection of
-// the page they were shown: 4,400 on A, 3,200 on the price test's B (4,900 on
-// the old ladder). Same parcel, same delivery fee.
+// the page they were shown, at that set's own price (3,800 from 8 Dec 2026;
+// during the price test 4,400 on A, 3,200 on B; 4,900 on the old ladder).
+// Same parcel, same delivery fee.
 //
 // Narrow on purpose, like /upsell: it cannot set a price, cannot pick the
 // product, cannot change a quantity, and cannot touch an order it was not

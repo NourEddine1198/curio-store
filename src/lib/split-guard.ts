@@ -28,7 +28,21 @@ export function clean(v: unknown, max: number): string | null {
 }
 
 /** The ركّبني page's sections, top to bottom. Scroll depth is the furthest one seen. */
-export const PAGE_SECTIONS = ["top", "how", "worlds", "why", "gift", "order", "faq", "box"];
+export const PAGE_SECTIONS_V1 = ["top", "how", "worlds", "why", "gift", "order", "faq", "box"];
+/** Page v2 (live from 8 Dec 2026) puts the offers third. Must match SECS in the page. */
+export const PAGE_SECTIONS_V2 = ["top", "how", "order", "worlds", "why", "gift", "faq", "box"];
+
+// Only page v2 sends these tests. The warm door (past buyers) is on both pages:
+// v1 until the switch, v2 after it. The page says which one in `pv`; for rows
+// read back later, a warm visitor first seen from this moment counts as v2.
+// ⛔ If the switch day moves, move this date with it.
+const V2_ONLY = ["rakibni-one", "rakibni-back"];
+export const PAGE_V2_FROM = new Date("2026-12-07T23:00:00Z"); // Tue 8 Dec 2026 (switch day), 00:00 Algeria
+
+/** The section order of the page this visitor was on. */
+export function pageSections(test: string, v2: boolean): string[] {
+  return v2 || V2_ONLY.indexOf(test) !== -1 ? PAGE_SECTIONS_V2 : PAGE_SECTIONS_V1;
+}
 
 /** The offer cards a visitor can tap. */
 export const PLANS = ["one", "two", "set"];

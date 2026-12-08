@@ -1,6 +1,7 @@
 "use client";
 
-// Owner screen — the ركّبني launch split test, page A vs page B.
+// Owner screen — the ركّبني split tests (page A vs page B), and since 8 Dec
+// 2026 the one-price page, read against them.
 // Admin-key login (shared with the other owner screens). Read-only.
 // Numbers come from /api/split/results; the verdict rules were agreed before
 // the test started (launch playbook, lesson 2c) and live in that route.
@@ -27,6 +28,7 @@ type FunnelSide = {
 };
 type Funnel = {
   since: string | null; sinceFrom: "auto" | "param" | "none";
+  sections?: string[]; // the page's sections top to bottom (page v2 has the offers third)
   sides: FunnelSide[];
   ads: { ad: string | null; campaign: string | null; variant: string; visitors: number; steps: Steps }[];
 };
@@ -70,7 +72,9 @@ const da = (v: number | null) => (v == null ? "—" : v.toLocaleString("en") + "
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 + "%" : "—");
 
 const TESTS: { key: string; label: string }[] = [
-  { key: "rakibni-price", label: "Price test (2,200 vs 1,600)" },
+  { key: "rakibni-one", label: "One price 1,900 (from 8 Dec)" },
+  { key: "rakibni-back", label: "Saw an old price, came back (counted apart)" },
+  { key: "rakibni-price", label: "Price test: 2,200 vs 1,600 (ended 8 Dec)" },
   { key: "rakibni-carry", label: "Seen before the price test (counted apart)" },
   { key: "rakibni-launch", label: "First test: A vs ladder (ended 30 Nov)" },
   { key: "rakibni-warm", label: "Past buyers (warm door, outside the tests)" },
@@ -78,11 +82,22 @@ const TESTS: { key: string; label: string }[] = [
 
 const OFFER_A = "1 world 2,200 · full collection 4,400 (3rd world free)";
 const OFFER_B2 = "1 world 1,600 · full collection 3,200 (3rd world free)";
+const OFFER_ONE = "1 world 1,900 · full collection 3,800 (3rd world free)";
 const OFFER: Record<string, Record<string, string>> = {
+  "rakibni-one": { A: OFFER_ONE },
+  "rakibni-back": { A: OFFER_ONE + " — saw 2,200 before", B: OFFER_ONE + " — saw 1,600 before" },
   "rakibni-price": { A: OFFER_A, B: OFFER_B2 },
   "rakibni-carry": { A: OFFER_A, B: OFFER_B2 },
   "rakibni-launch": { A: OFFER_A, B: "Ladder: 1 world 2,200 · 2 worlds 3,900 · full set 4,900" },
-  "rakibni-warm": { A: OFFER_A },
+  "rakibni-warm": { A: OFFER_ONE + " (4,400 before 8 Dec)" },
+};
+
+// The column heading. Only the real A/B tests have "pages"; the others are
+// one page, split by what the visitor saw before.
+const SIDE: Record<string, Record<string, string>> = {
+  "rakibni-one": { A: "Everyone (one price)" },
+  "rakibni-back": { A: "Saw page A (2,200) before", B: "Saw page B (1,600) before" },
+  "rakibni-warm": { A: "Past buyers" },
 };
 
 const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en"));
@@ -167,7 +182,7 @@ export default function SplitResults() {
           <div className="sp-grid">
             {data.sides.map((s) => (
               <section className="sp-side" key={s.variant}>
-                <h2>Page {s.variant}</h2>
+                <h2>{SIDE[data.test]?.[s.variant] || "Page " + s.variant}</h2>
                 <p className="sp-offer">{OFFER[data.test]?.[s.variant]}</p>
                 <div className="sp-big">
                   <span>Profit per 100 visitors (estimate, before ads)</span>
@@ -265,10 +280,10 @@ function FunnelView({ f }: { f: Funnel }) {
         <section className="sp-side">
           <h3>How far down they scrolled</h3>
           <table><tbody>
-            {SECTIONS.map((sec) => (
-              <tr key={sec.key}>
-                <td>{sec.label}</td>
-                {f.sides.map((s) => <td key={s.variant}>{s.variant}: {pct(s.sections[sec.key] || 0, s.visitors)}</td>)}
+            {(f.sections || SECTIONS.map((sec) => sec.key)).map((key) => (
+              <tr key={key}>
+                <td>{SECTIONS.find((sec) => sec.key === key)?.label || key}</td>
+                {f.sides.map((s) => <td key={s.variant}>{s.variant}: {pct(s.sections[key] || 0, s.visitors)}</td>)}
               </tr>
             ))}
           </tbody></table>

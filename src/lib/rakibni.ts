@@ -21,6 +21,20 @@
 // are counted APART, in "rakibni-carry", so the price test only counts people
 // who saw nothing else.
 //
+// ONE PRICE, "rakibni-one" (from 8 Dec 2026 on page v2, Nounouti: "Yes, lock it"). The
+// price test came out a tie on profit per visitor, so he picked the middle:
+// one world 1,900 · full collection 3,800 (pay 2, the 3rd is a gift), for
+// everyone, on the plain page-A products (rakibni-algeria… + rakibni-set-gift,
+// repriced in the admin). No coin flip any more.
+//   · New visitors from the switch on → "rakibni-one", version A.
+//   · Anyone who saw the page before the switch (price test, carry-over or
+//     the first test) → "rakibni-back", version = the side they saw before
+//     (A = 2,200, B = 1,600). Same 1,900 offer; counted apart so the first
+//     days at 1,900 read cleanly against the old A and B.
+//   · The page-B products (rakibni-b2-*) stay on for two days after the
+//     switch only so a page opened before it still orders at the price it
+//     showed; then they are switched off (never deleted: old orders use them).
+//
 // Past buyers come in through their own door ("rakibni-warm"): they always get
 // offer A — loyal customers never pay more than strangers — and their orders
 // are counted apart, outside every test.
@@ -51,11 +65,16 @@ export const RAKIBNI_WORLDS_B2 = ["rakibni-b2-algeria", "rakibni-b2-animals", "r
 
 /** The split tests that exist, and their versions. Anything else is ignored. */
 export const SPLIT_TESTS: Record<string, string[]> = {
+  "rakibni-one": ["A"], // one price for everyone, from 8 Dec 2026
+  "rakibni-back": ["A", "B"], // saw the page before 8 Dec; version = the side they saw then
   "rakibni-launch": ["A", "B"], // ended 30 Nov 2026 — kept so its results still read
-  "rakibni-price": ["A", "B"],
+  "rakibni-price": ["A", "B"], // ended 8 Dec 2026 — kept so its results still read
   "rakibni-carry": ["A", "B"], // seen before the price test: same offers, counted apart
   "rakibni-warm": ["A"], // past buyers' door — always A, never counted in a test
 };
+
+/** Doors that are not an A/B test: they never get a verdict on /split. */
+export const NOT_A_TEST = ["rakibni-one", "rakibni-back", "rakibni-carry", "rakibni-warm"];
 
 /** What one offer sells, and which of its lines the thank-you upgrade turns into which set. */
 interface Offer {
@@ -73,7 +92,11 @@ const OFFER_LADDER: Offer = {
 const OFFER_B2: Offer = { sells: [...RAKIBNI_WORLDS_B2, RAKIBNI_SET_B2], set: RAKIBNI_SET_B2, upgradeFrom: RAKIBNI_WORLDS_B2 };
 
 /** Which offer each door (test + version) shows. */
+// A page loaded before 8 Dec keeps working after it: its old test name still
+// maps to the offer it showed (and its products still exist).
 const OFFERS: Record<string, Record<string, Offer>> = {
+  "rakibni-one": { A: OFFER_A },
+  "rakibni-back": { A: OFFER_A, B: OFFER_A },
   "rakibni-launch": { A: OFFER_A, B: OFFER_LADDER },
   "rakibni-price": { A: OFFER_A, B: OFFER_B2 },
   "rakibni-carry": { A: OFFER_A, B: OFFER_B2 },
@@ -126,17 +149,31 @@ export function rakibniKind(slug: string): "single" | "duo" | "set" | null {
   return null;
 }
 
-/** The first thing the agent reads: which offer this customer was shown. */
-export function splitNote(split: Split | null): string | null {
+/**
+ * The two product rows whose prices the agent must quote for a door: one
+ * world, and the set its upgrade leads to. The order route reads their live
+ * prices so the note can never disagree with what the server charged.
+ */
+export function offerPriceSlugs(split: Split | null): { world: string; set: string } | null {
+  const offer = offerFor(split);
+  return offer ? { world: offer.upgradeFrom[0], set: offer.set } : null;
+}
+
+const da = (n: number) => n.toLocaleString("en");
+
+/**
+ * The first thing the agent reads: which offer this customer was shown, with
+ * the prices of THAT offer read from the product rows when the order was made
+ * (never written here: 8 Dec 2026 moved them, and a note quoting yesterday's
+ * price is how an agent upsells the wrong set).
+ */
+export function splitNote(split: Split | null, prices?: { world: number; set: number } | null): string | null {
   if (!split) return null;
-  if (split.test === "rakibni-warm") return "ركّبني: عائلة كيوريو (عرض A)";
   if (split.test === "rakibni-launch") return `ركّبني: صفحة ${split.variant}`;
-  // The price test (and its carried-over visitors): the agent must quote the
-  // set of THIS page, so the cheaper page says its numbers outright.
-  if (split.test === "rakibni-price" || split.test === "rakibni-carry") {
-    return split.variant === "B"
-      ? "ركّبني: صفحة B — عالم 1,600 · المجموعة 3,200 (الثالث هدية)"
-      : "ركّبني: صفحة A — عالم 2,200 · المجموعة 4,400 (الثالث هدية)";
-  }
+  const nums = prices ? ` — عالم ${da(prices.world)} · المجموعة ${da(prices.set)} (الثالث هدية)` : "";
+  if (split.test === "rakibni-warm") return `ركّبني: عائلة كيوريو${nums}`;
+  if (split.test === "rakibni-one" || split.test === "rakibni-back") return `ركّبني: سعر واحد${nums}`;
+  // A page opened before 8 Dec: say which side, and its own prices.
+  if (split.test === "rakibni-price" || split.test === "rakibni-carry") return `ركّبني: صفحة ${split.variant}${nums}`;
   return null;
 }

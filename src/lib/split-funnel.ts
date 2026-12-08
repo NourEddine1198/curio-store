@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { PAGE_SECTIONS, PLANS } from "@/lib/split-guard";
+import { PAGE_V2_FROM, PLANS, pageSections } from "@/lib/split-guard";
 
 // ─────────────────────────────────────────────────────────────
 // The drop-off funnel of a split test, read on /split.
@@ -42,13 +42,19 @@ export interface FunnelAdRow {
 export interface Funnel {
   since: string | null;
   sinceFrom: "auto" | "param" | "none";
+  sections: string[]; // the page's sections top to bottom, for the scroll chart
   sides: FunnelSide[];
   ads: FunnelAdRow[];
 }
 
 const LEAD_MS = 60 * 1000;
-const ORDER_DEPTH = PAGE_SECTIONS.indexOf("order");
 const JUNK = ["WRONG", "DUPLICATE"];
+
+// Page v2 (from 8 Dec 2026) has the offers third instead of sixth, so each
+// visitor's depth is read along the order of the page THEY saw. Only the warm
+// door ran on both pages; its rows are told apart by when they were first seen.
+const sectionsOf = (test: string, firstSeenAt: Date) =>
+  pageSections(test, test === "rakibni-warm" && firstSeenAt >= PAGE_V2_FROM);
 
 const emptySteps = (): Steps => ({ stayed: 0, order: 0, plan: 0, form: 0, wilaya: 0, press: 0, placed: 0 });
 const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
@@ -72,12 +78,13 @@ export async function buildFunnel(
       sinceFrom = "auto";
     }
   }
-  if (!since) return { since: null, sinceFrom, sides: [], ads: [] };
+  const chart = sectionsOf(test, new Date());
+  if (!since) return { since: null, sinceFrom, sections: chart, sides: [], ads: [] };
 
   const rows = await db.splitVisitor.findMany({
     where: { test, firstSeenAt: { gte: since } },
     select: {
-      variant: true, utmContent: true, utmCampaign: true,
+      variant: true, utmContent: true, utmCampaign: true, firstSeenAt: true,
       trackedAt: true, reachedOrderAt: true, pickedPlanAt: true, firstPlan: true,
       startedFormAt: true, pickedWilayaAt: true, feeShown: true, triedSubmitAt: true,
       lastError: true, placedAt: true, maxSection: true,
@@ -89,7 +96,7 @@ export async function buildFunnel(
     sides[v] = {
       variant: v, visitors: 0, steps: emptySteps(),
       firstPlan: Object.fromEntries(PLANS.map((p) => [p, 0])),
-      sections: Object.fromEntries(PAGE_SECTIONS.map((s) => [s, 0])),
+      sections: Object.fromEntries(chart.map((s) => [s, 0])),
       feeIfPressed: null, feeIfLeft: null, errors: [], ordersInShop: 0,
       _feeP: [], _feeL: [], _err: {},
     };
@@ -100,14 +107,15 @@ export async function buildFunnel(
     const side = sides[r.variant];
     if (!side) continue;
     // Everyone saw the top; a visitor who never reported a section saw only that.
-    const depth = Math.max(0, r.maxSection ? PAGE_SECTIONS.indexOf(r.maxSection) : 0);
+    const secs = sectionsOf(test, r.firstSeenAt);
+    const depth = Math.max(0, r.maxSection ? secs.indexOf(r.maxSection) : 0);
     const did: Steps = {
       stayed: r.trackedAt ? 1 : 0,
       // Passing the offers counts as reaching them: a fast flick (or a jump
       // to the bottom) can carry someone past before the page's 30%-of-the-
       // screen check sees the section, yet they reached the questions or the
       // box below it. Anything done in the offers or the form proves it too.
-      order: r.reachedOrderAt || depth >= ORDER_DEPTH || r.pickedPlanAt || r.startedFormAt ||
+      order: r.reachedOrderAt || depth >= secs.indexOf("order") || r.pickedPlanAt || r.startedFormAt ||
         r.pickedWilayaAt || r.triedSubmitAt || r.placedAt ? 1 : 0,
       plan: r.pickedPlanAt ? 1 : 0,
       form: r.startedFormAt ? 1 : 0,
@@ -119,7 +127,7 @@ export async function buildFunnel(
     side.visitors++;
     for (const k of FUNNEL_STEPS) side.steps[k] += did[k];
     if (r.firstPlan && side.firstPlan[r.firstPlan] != null) side.firstPlan[r.firstPlan]++;
-    for (let i = 0; i <= depth; i++) side.sections[PAGE_SECTIONS[i]]++;
+    for (let i = 0; i <= depth; i++) side.sections[secs[i]]++;
     if (r.pickedWilayaAt && r.feeShown != null) {
       if (r.triedSubmitAt || r.placedAt) side._feeP.push(r.feeShown);
       else side._feeL.push(r.feeShown);
@@ -144,6 +152,7 @@ export async function buildFunnel(
   return {
     since: since.toISOString(),
     sinceFrom,
+    sections: chart,
     sides: versions.map((v) => {
       const { _feeP, _feeL, _err, ...side } = sides[v];
       side.feeIfPressed = avg(_feeP);

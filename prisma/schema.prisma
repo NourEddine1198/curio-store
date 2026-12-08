@@ -213,7 +213,7 @@ model SplitVisitor {
   triedSubmitAt  DateTime?  // first press of «أكّد الطلب»
   lastError      String?    // the latest error the page showed under that button
   placedAt       DateTime?  // the thank-you screen appeared (order saved)
-  maxSection     String?    // furthest section seen: top how worlds why gift order faq box
+  maxSection     String?    // furthest section seen, along the order of the page they saw (lib/split-guard.ts)
 
   @@unique([visitorId, test])
   @@index([test, variant, firstSeenAt])

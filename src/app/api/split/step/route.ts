@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { cleanSplit } from "@/lib/rakibni";
-import { BOT_RE, ID_RE, PAGE_SECTIONS, PLANS, clean } from "@/lib/split-guard";
+import { BOT_RE, ID_RE, PLANS, clean, pageSections } from "@/lib/split-guard";
 
 // ─────────────────────────────────────────────────────────────
 // POST /api/split/step — public. How far down the order page a visitor got.
@@ -25,7 +25,7 @@ import { BOT_RE, ID_RE, PAGE_SECTIONS, PLANS, clean } from "@/lib/split-guard";
 // fails loudly.
 //
 // Body (text/plain JSON):
-//   { test, variant, visitorId,
+//   { test, variant, visitorId, pv:"v1"|"v2" (which page; v1 if missing),
 //     s: { hello, order, plan:"one"|"two"|"set", form, wilaya, fee:<DA>,
 //          press, err:"<the message shown>", placed, sec:"<section id>" } }
 // ─────────────────────────────────────────────────────────────
@@ -94,8 +94,11 @@ export async function POST(request: NextRequest) {
     const err = clean(s.err, 160);
     if (err && err !== row.lastError) data.lastError = err;
     if (s.placed && !row.placedAt) data.placedAt = now;
-    const sec = typeof s.sec === "string" ? PAGE_SECTIONS.indexOf(s.sec) : -1;
-    if (sec > (row.maxSection ? PAGE_SECTIONS.indexOf(row.maxSection) : -1)) data.maxSection = PAGE_SECTIONS[sec];
+    // Furthest section, read along the order of the page that sent it: page v2
+    // puts the offers third, page v1 sixth.
+    const secs = pageSections(split.test, body.pv === "v2");
+    const sec = typeof s.sec === "string" ? secs.indexOf(s.sec) : -1;
+    if (sec > (row.maxSection ? secs.indexOf(row.maxSection) : -1)) data.maxSection = secs[sec];
 
     if (Object.keys(data).length) {
       await db.splitVisitor.update({ where: { id: row.id }, data });
