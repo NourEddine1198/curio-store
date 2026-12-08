@@ -3,9 +3,10 @@ import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/wa-admin";
 import { fetchMedia } from "@/lib/whatsapp";
 
-// GET /api/inbox/media/:mediaId — a customer's photo / voice note / file,
-// fetched from Meta with our token. Only media that arrived in OUR inbox can
-// be asked for. Meta keeps media for about 30 days; after that this says so.
+// GET /api/inbox/media/:mediaId — a photo / voice note / file in a thread
+// (the customer's, or one we sent from the inbox), fetched from Meta with our
+// token. Only media recorded in OUR inbox can be asked for. Meta keeps media
+// for about 30 days; after that this says so.
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const id = (await params).id;
   if (!/^\d{5,30}$/.test(id)) return NextResponse.json({ error: "bad media id" }, { status: 400 });
   try {
-    const known = await db.waMessage.findFirst({ where: { mediaId: id, direction: "in" }, select: { id: true } });
+    const known = await db.waMessage.findFirst({ where: { mediaId: id }, select: { id: true } });
     if (!known) return NextResponse.json({ error: "unknown media" }, { status: 404 });
 
     const r = await fetchMedia(id);

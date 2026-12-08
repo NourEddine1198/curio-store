@@ -208,6 +208,68 @@ export function sendText(to: string, body: string): Promise<SendResult> {
 }
 
 /**
+ * Hand a file to Meta so it can be sent (step 1 of 2). Nothing reaches the
+ * customer here: a failure means "not sent", plainly. Meta keeps it ~30 days.
+ */
+export async function uploadMedia(
+  bytes: Uint8Array,
+  mime: string,
+  filename: string
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+  if (!token || !phoneNumberId()) return { ok: false, error: "WhatsApp is not configured (token / phone number id missing)" };
+  try {
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", mime);
+    form.append("file", new Blob([bytes.slice()], { type: mime }), filename);
+    const res = await fetch(`${graphBase()}/${phoneNumberId()}/media`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+      // 12 s upload + 15 s send stays inside the route's 30 s. A slow upload
+      // only ever means "not sent": the customer gets nothing from step 1.
+      signal: AbortSignal.timeout(12_000),
+    });
+    const text = await res.text();
+    let json: { id?: unknown; error?: { code?: number; message?: string } } = {};
+    try {
+      json = JSON.parse(text);
+    } catch {
+      /* non-JSON body */
+    }
+    const id = String(json.id ?? "");
+    if (res.ok && /^\d{5,30}$/.test(id)) return { ok: true, id };
+    const code = json.error?.code;
+    const msg = json.error?.message || text.slice(0, 200) || `HTTP ${res.status}`;
+    return { ok: false, error: `WhatsApp upload ${res.status}${code ? ` #${code}` : ""}: ${msg}`.slice(0, 400) };
+  } catch (err) {
+    return { ok: false, error: `WhatsApp upload failed: ${String((err as Error)?.message || err).slice(0, 200)}` };
+  }
+}
+
+/** Something uploaded with uploadMedia(), as the message the customer gets. */
+export type OutMedia =
+  | { kind: "audio"; id: string; voice: boolean }
+  | { kind: "image"; id: string; caption?: string }
+  | { kind: "document"; id: string; filename: string; caption?: string };
+
+/**
+ * Step 2: send it. Same 24 h rule and the same result types as sendText.
+ * voice:true makes an Ogg/Opus recording show as a real voice note (mic icon).
+ */
+export function sendMedia(to: string, m: OutMedia): Promise<SendResult> {
+  const caption = m.kind !== "audio" && m.caption ? { caption: m.caption.slice(0, 1024) } : {};
+  const media =
+    m.kind === "audio"
+      ? { id: m.id, ...(m.voice ? { voice: true } : {}) }
+      : m.kind === "document"
+        ? { id: m.id, filename: m.filename, ...caption }
+        : { id: m.id, ...caption };
+  return post(`/${phoneNumberId()}/messages`, { messaging_product: "whatsapp", to, type: m.kind, [m.kind]: media });
+}
+
+/**
  * Media the inbox will serve, by type. Anything else is handed over as a
  * plain download (application/octet-stream), never as something the browser
  * would open and run on the store's own address (HTML, SVG, scripts).

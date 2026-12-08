@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { webmOpusToOgg } from "@/lib/ogg-opus";
+import { MAX_UPLOAD_BYTES, sniffOutgoing } from "@/lib/wa-outgoing";
 
 // ─── The WhatsApp Inbox ─────────────────────────────────────
 // Every customer message to Curio's WhatsApp number lands here (the Meta
@@ -119,6 +121,13 @@ export default function InboxPage() {
   const [sendError, setSendError] = useState("");
 
   const [paused, setPaused] = useState(false);
+  // The chat on screen RIGHT NOW. A slow answer for a chat you already left
+  // must never be shown (you would read one customer and write to another).
+  const openPhoneRef = useRef<string | null>(null);
+  const pickThread = useCallback((p: string | null) => {
+    openPhoneRef.current = p;
+    setOpenPhone(p);
+  }, []);
   const lastActivityRef = useRef(Date.now());
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const lastCountRef = useRef(0);
@@ -170,6 +179,7 @@ export default function InboxPage() {
         const res = await api(`/api/inbox/conversations/${phone}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const j: Thread & { unread: number } = await res.json();
+        if (openPhoneRef.current !== phone) return; // you moved to another chat meanwhile
         setThread(j);
         if (j.unread > 0) {
           // Only what this page actually shows counts as read.
@@ -183,7 +193,9 @@ export default function InboxPage() {
           setConvs((cs) => cs?.map((c) => (c.phone === phone ? { ...c, unread: left } : c)) ?? cs);
         }
       } catch (e) {
-        if ((e as Error).message !== "unauthorized") setError("Could not open the conversation. " + (e as Error).message);
+        if ((e as Error).message !== "unauthorized" && openPhoneRef.current === phone) {
+          setError("Could not open the conversation. " + (e as Error).message);
+        }
       } finally {
         if (!quiet) setThreadLoading(false);
       }
@@ -268,41 +280,44 @@ export default function InboxPage() {
     setAdminKey("");
     setConvs(null);
     setThread(null);
-    setOpenPhone(null);
+    pickThread(null);
   }
 
   async function send() {
-    if (!openPhone || !draft.trim() || sending) return;
+    const phone = openPhone;
+    if (!phone || !draft.trim() || sending) return;
+    // If you switch chats while it sends, its outcome stays in ITS thread
+    // (the bubble says sent / failed / unclear) and nothing lands in the new chat.
+    const here = () => openPhoneRef.current === phone;
     setSending(true);
     setSendError("");
     try {
-      const res = await api(`/api/inbox/conversations/${openPhone}/reply`, {
+      const res = await api(`/api/inbox/conversations/${phone}/reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: draft.trim() }),
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j.ok) {
-        setDraft("");
-        await loadThread(openPhone, true);
+        if (here()) setDraft("");
         loadList();
+      } else if (!here()) {
+        /* reported in its own thread */
       } else if (j.error === "window_closed") {
         setSendError(j.message);
-        await loadThread(openPhone, true);
       } else if (j.uncertain || (res.status >= 500 && j.ok === undefined && !j.error)) {
         // WhatsApp (or the server) did not answer in time: it MAY have gone
         // out. The draft is kept, but sending it again could send it twice.
         setSendError(
           "Unclear if it was sent: WhatsApp did not answer in time. It may already be on the customer's phone, so sending again could send it twice."
         );
-        await loadThread(openPhone, true);
       } else {
         setSendError(`Not sent: ${j.error || `HTTP ${res.status}`}`);
-        await loadThread(openPhone, true);
       }
+      await loadThread(phone, true);
     } catch (e) {
       // The request itself broke on the way: we can't know if it went out.
-      if ((e as Error).message !== "unauthorized") {
+      if ((e as Error).message !== "unauthorized" && here()) {
         setSendError("Unclear if it was sent (" + (e as Error).message + "). Reload the conversation before trying again.");
       }
     } finally {
@@ -339,7 +354,9 @@ export default function InboxPage() {
     );
   }
 
-  const windowOpen = !!thread?.windowEndsAt && new Date(thread.windowEndsAt).getTime() > Date.now();
+  // The reply box only shows once the open chat's OWN thread is on screen.
+  const threadShown = !!thread && thread.phone === openPhone;
+  const windowOpen = threadShown && !!thread?.windowEndsAt && new Date(thread.windowEndsAt).getTime() > Date.now();
   const modeLabel = status ? (status.mode === "on" ? "Updates ON" : status.mode === "test" ? "Updates TEST" : "Updates OFF") : "…";
 
   return (
@@ -385,7 +402,7 @@ export default function InboxPage() {
             <button
               key={c.phone}
               className={`ib-row ${openPhone === c.phone ? "on" : ""} ${c.unread ? "unread" : ""}`}
-              onClick={() => setOpenPhone(c.phone)}
+              onClick={() => pickThread(c.phone)}
             >
               <div className="ib-row-top">
                 <span className="ib-row-name" dir="auto">{c.name || c.local}</span>
@@ -412,7 +429,7 @@ export default function InboxPage() {
           {openPhone && (
             <>
               <div className="ib-th-head">
-                <button className="ib-btn ib-sm ib-back" onClick={() => setOpenPhone(null)}>Back</button>
+                <button className="ib-btn ib-sm ib-back" onClick={() => pickThread(null)}>Back</button>
                 <div className="ib-th-who">
                   <b dir="auto">{thread?.name || thread?.local || "…"}</b>
                   <span className="ib-muted">
@@ -459,7 +476,20 @@ export default function InboxPage() {
 
               <div className="ib-compose">
                 {sendError && <div className="ib-err">{sendError}</div>}
-                {windowOpen ? (
+                {!threadShown ? null : windowOpen ? (
+                  <>
+                  <MediaTools
+                    key={openPhone}
+                    phone={openPhone}
+                    api={api}
+                    busy={sending}
+                    setBusy={setSending}
+                    setError={setSendError}
+                    onSent={() => {
+                      loadThread(openPhone, true);
+                      loadList();
+                    }}
+                  />
                   <div className="ib-compose-row">
                     <textarea
                       className="ib-input ib-textarea"
@@ -476,6 +506,7 @@ export default function InboxPage() {
                       {sending ? "Sending…" : "Send"}
                     </button>
                   </div>
+                  </>
                 ) : (
                   <div className="ib-closed">
                     The 24-hour window is closed. WhatsApp only lets us write to this customer again after they message us.
@@ -565,14 +596,371 @@ function StatusPanel({ s, api, onSent }: { s: Status; api: (path: string, init?:
           <ul>
             {result.results.map((r) => (
               <li key={r.kind} className={r.ok ? "ib-good" : "ib-bad"}>
-                {r.ok ? "✓" : "✗"} {SAMPLE_LABEL[r.kind] ?? r.kind}
+                {r.ok ? "✓ accepted:" : "✗"} {SAMPLE_LABEL[r.kind] ?? r.kind}
                 {r.ok ? "" : `: ${r.error}`}
               </li>
             ))}
           </ul>
         )}
+        {result?.results?.some((r) => r.ok) && (
+          <span className="ib-muted">
+            Accepted means WhatsApp took it, not that it arrived. If one never reaches the test phone, open that chat here:
+            a later failure shows in red with WhatsApp&apos;s reason.
+          </span>
+        )}
       </div>
     </div>
+  );
+}
+
+// ─── Voice notes and files ──────────────────────────────────
+// "Voice note" records the microphone and sends a real WhatsApp voice note
+// (the one with the mic icon and the wave). WhatsApp only takes Ogg/Opus with
+// ONE channel for that; Chrome records WebM/Opus, so the recording is
+// repacked into Ogg right here (same sound, nothing re-encoded) and mixed
+// down to one channel on the way in. A phone browser that can only record
+// MP4 (iPhone Safari) still sends, as an ordinary audio file.
+// "File" sends a PDF, a JPG/PNG photo or an MP3/M4A/OGG file.
+// Sending follows the text-reply rules: nothing is retried by itself, and an
+// unclear send asks before going again.
+
+const MAX_VOICE_MS = 3 * 60_000;
+// WhatsApp shows the voice-note play button only up to 512 KB: at 16 kbps
+// (what WhatsApp itself uses for speech) 3 minutes is ~360 KB.
+const VOICE_BITRATE = 16_000;
+const FILE_TYPES = ".pdf,.jpg,.jpeg,.png,.mp3,.m4a,.aac,.ogg,application/pdf,image/jpeg,image/png,audio/mpeg,audio/mp4,audio/aac,audio/ogg";
+
+interface Recording {
+  stream: MediaStream;
+  ctx: AudioContext | null;
+  mr: MediaRecorder;
+  chunks: Blob[];
+  timer: number;
+  started: number;
+  cancelled: boolean;
+}
+interface Attachment {
+  file: File;
+  kind: "voice" | "file";
+  waType: "audio" | "image" | "document";
+  /** goes as a mic-icon voice note */
+  voice: boolean;
+  url: string;
+}
+
+/** Microphone off, audio engine closed. Safe to call twice. */
+function stopMic(r: Pick<Recording, "stream" | "ctx" | "timer">) {
+  window.clearInterval(r.timer);
+  r.stream.getTracks().forEach((t) => t.stop());
+  if (r.ctx && r.ctx.state !== "closed") r.ctx.close().catch(() => {});
+}
+
+function MediaTools({
+  phone,
+  api,
+  busy,
+  setBusy,
+  setError,
+  onSent,
+}: {
+  phone: string;
+  api: (path: string, init?: RequestInit) => Promise<Response>;
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  setError: (s: string) => void;
+  onSent: () => void;
+}) {
+  const [phase, setPhase] = useState<"idle" | "starting" | "rec" | "prep">("idle");
+  const [att, setAtt] = useState<Attachment | null>(null);
+  const [caption, setCaption] = useState("");
+  const [elapsed, setElapsed] = useState(0);
+  const [unclear, setUnclear] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const recRef = useRef<Recording | null>(null);
+  // false once you leave this chat: from then on nothing here touches the
+  // screen (a late result must not land in the chat you moved to).
+  const aliveRef = useRef(true);
+  // Bumped by Cancel / leaving: a microphone that finishes starting after that is switched straight off.
+  const startRef = useRef(0);
+  const say = (s: string) => {
+    if (aliveRef.current) setError(s);
+  };
+
+  // Leaving the conversation (or the page) turns the microphone off, even mid-start.
+  // (Set back to true on mount: React may mount, unmount and remount in development.)
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      startRef.current += 1;
+      const r = recRef.current;
+      if (!r) return;
+      r.cancelled = true;
+      if (r.mr.state !== "inactive") r.mr.stop();
+      stopMic(r);
+    };
+  }, []);
+  useEffect(() => () => { if (att) URL.revokeObjectURL(att.url); }, [att]);
+
+  function clear() {
+    setAtt(null);
+    setCaption("");
+    setUnclear(false);
+  }
+
+  async function attach(file: File, kind: "voice" | "file") {
+    if (file.size === 0) return say("That file is empty.");
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return say(`Too big: ${(file.size / 1048576).toFixed(1)} MB. From here WhatsApp files can be up to 3.5 MB.`);
+    }
+    // Same first-bytes check the server makes, so a wrong file is refused now, not after uploading.
+    const what = sniffOutgoing(new Uint8Array(await file.slice(0, 64).arrayBuffer()), kind, file.size);
+    if (!aliveRef.current) return;
+    if (!what) {
+      return say(
+        kind === "voice"
+          ? "This recording can't be sent. Try again, or record on a computer with Chrome."
+          : "Only PDF files, JPG/PNG photos, MP3/M4A/AAC audio and one-channel OGG voice files can be sent."
+      );
+    }
+    say("");
+    setCaption("");
+    setUnclear(false);
+    setAtt({ file, kind, waType: what.waType, voice: what.voice, url: URL.createObjectURL(file) });
+  }
+
+  async function startRec() {
+    if (phase !== "idle" || busy) return;
+    say("");
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return say("This browser can't record sound. Use Chrome.");
+    }
+    const token = ++startRef.current;
+    const gone = () => !aliveRef.current || token !== startRef.current;
+    setPhase("starting");
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch {
+      if (gone()) return;
+      setPhase("idle");
+      return say("The microphone is blocked or missing. Click the icon left of the web address, allow the microphone, then try again.");
+    }
+    if (gone()) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    // Some microphones give two channels; WhatsApp takes a voice note only with one.
+    // Mix down through the browser's audio engine.
+    let ctx: AudioContext | null = null;
+    let source = stream;
+    try {
+      ctx = new AudioContext();
+      const dest = ctx.createMediaStreamDestination();
+      dest.channelCount = 1;
+      dest.channelCountMode = "explicit";
+      ctx.createMediaStreamSource(stream).connect(dest);
+      await ctx.resume();
+      source = dest.stream;
+    } catch {
+      ctx?.close().catch(() => {});
+      ctx = null;
+    }
+    const release = () => stopMic({ stream, ctx, timer: 0 });
+    if (gone()) return release();
+    const type = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+    let mr: MediaRecorder;
+    try {
+      mr = new MediaRecorder(source, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: VOICE_BITRATE });
+    } catch {
+      release();
+      setPhase("idle");
+      return say("Could not start recording on this browser.");
+    }
+    const r: Recording = { stream, ctx, mr, chunks: [], timer: 0, started: Date.now(), cancelled: false };
+    recRef.current = r;
+    mr.ondataavailable = (e) => {
+      if (e.data.size) r.chunks.push(e.data);
+    };
+    mr.onstop = () => void finishRec(r);
+    mr.start();
+    r.timer = window.setInterval(() => {
+      const ms = Date.now() - r.started;
+      setElapsed(ms);
+      if (ms >= MAX_VOICE_MS && mr.state === "recording") mr.stop();
+    }, 250);
+    setElapsed(0);
+    setPhase("rec");
+  }
+
+  function stopRec(cancel: boolean) {
+    const r = recRef.current;
+    if (!r || r.mr.state === "inactive") return;
+    r.cancelled = cancel;
+    r.mr.stop();
+  }
+
+  function cancelStart() {
+    startRef.current += 1; // the pending start switches the microphone off when it arrives
+    setPhase("idle");
+  }
+
+  async function finishRec(r: Recording) {
+    stopMic(r);
+    if (recRef.current === r) recRef.current = null;
+    if (!aliveRef.current) return;
+    if (r.cancelled) return setPhase("idle");
+    if (Date.now() - r.started < 800) {
+      setPhase("idle");
+      return say("Too short: hold on a little longer.");
+    }
+    setPhase("prep");
+    try {
+      const type = r.mr.mimeType || r.chunks[0]?.type || "";
+      const blob = new Blob(r.chunks, { type });
+      const file = /webm/i.test(type)
+        ? new File([webmOpusToOgg(new Uint8Array(await blob.arrayBuffer())).slice()], "voice-note.ogg", { type: "audio/ogg" })
+        : /ogg/i.test(type)
+          ? new File([blob], "voice-note.ogg", { type: "audio/ogg" })
+          : new File([blob], "voice-note.m4a", { type: "audio/mp4" });
+      await attach(file, "voice");
+    } catch {
+      say("Could not prepare the recording. Try again, or record on a computer with Chrome.");
+    } finally {
+      setPhase("idle");
+    }
+  }
+
+  async function sendIt() {
+    if (!att || busy) return;
+    if (unclear && !window.confirm("The last try may already be on the customer's phone. Send it again anyway?")) return;
+    setBusy(true);
+    say("");
+    const fd = new FormData();
+    fd.append("file", att.file, att.file.name);
+    fd.append("kind", att.kind);
+    if (att.waType !== "audio" && caption.trim()) fd.append("caption", caption.trim());
+    try {
+      const res = await api(`/api/inbox/conversations/${phone}/media`, { method: "POST", body: fd });
+      const j = await res.json().catch(() => ({}));
+      // (If you left this chat meanwhile, say() stays quiet: the outcome
+      // shows on the message's own bubble in this chat.)
+      if (res.ok && j.ok) {
+        clear();
+      } else if (j.error === "window_closed") {
+        say(j.message);
+      } else if (j.uncertain || (res.status >= 500 && j.ok === undefined && !j.error)) {
+        // It MAY have gone out: keep it, but a second click asks first.
+        setUnclear(true);
+        say("Unclear if it was sent: WhatsApp did not answer in time. It may already be on the customer's phone.");
+      } else {
+        say(`Not sent: ${j.message || j.error || `HTTP ${res.status}`}`);
+      }
+      onSent();
+    } catch (e) {
+      // The request broke on the way: we can't know if it went out.
+      if ((e as Error).message !== "unauthorized") {
+        setUnclear(true);
+        say(`Unclear if it was sent (${(e as Error).message}). Reload the conversation before trying again.`);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const secs = Math.floor(elapsed / 1000);
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const what = att ? (att.voice ? "Voice note" : att.waType === "image" ? "Photo" : att.waType === "audio" ? "Audio" : "File") : "";
+
+  return (
+    <div className="ib-media">
+      {phase === "rec" ? (
+        <div className="ib-rec" role="status">
+          <span className="ib-rec-dot" aria-hidden="true" />
+          Recording {clock} <span className="ib-muted">(up to 3:00)</span>
+          <button className="ib-btn ib-sm ib-primary" onClick={() => stopRec(false)}>Stop</button>
+          <button className="ib-btn ib-sm" onClick={() => stopRec(true)}>Cancel</button>
+        </div>
+      ) : phase === "starting" ? (
+        <div className="ib-rec ib-muted">
+          Turning the microphone on…
+          <button className="ib-btn ib-sm" onClick={cancelStart}>Cancel</button>
+        </div>
+      ) : phase === "prep" ? (
+        <div className="ib-muted">Preparing the voice note…</div>
+      ) : att ? (
+        <div className="ib-att">
+          <div className="ib-att-info">
+            <b>{what}</b>
+            {att.kind === "file" && <span dir="auto"> {att.file.name}</span>}
+            <span className="ib-muted"> · {Math.max(1, Math.round(att.file.size / 1024))} KB</span>
+          </div>
+          {att.waType === "image" && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={att.url} alt="photo to send" className="ib-att-img" />
+          )}
+          {att.waType === "audio" && <audio controls src={att.url} className="ib-audio" />}
+          {att.kind === "voice" && !att.voice && (
+            <div className="ib-muted">This browser can&apos;t make a WhatsApp voice note, so it goes as an audio file.</div>
+          )}
+          {att.waType !== "audio" && (
+            <input
+              className="ib-input"
+              dir="auto"
+              maxLength={1024}
+              placeholder="Caption (optional)"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+            />
+          )}
+          <div className="ib-att-btns">
+            <button className="ib-btn ib-sm ib-primary" disabled={busy} onClick={sendIt}>
+              {busy ? "Sending…" : unclear ? "Send again?" : `Send ${what.toLowerCase()}`}
+            </button>
+            <button className="ib-btn ib-sm" disabled={busy} onClick={clear}>Discard</button>
+          </div>
+        </div>
+      ) : (
+        <div className="ib-media-btns">
+          <button className="ib-btn ib-sm ib-icon" disabled={busy} onClick={startRec}>
+            <MicIcon /> Voice note
+          </button>
+          <button className="ib-btn ib-sm ib-icon" disabled={busy} onClick={() => fileRef.current?.click()}>
+            <ClipIcon /> File
+          </button>
+          <span className="ib-muted ib-media-hint">PDF, photo or audio, up to 3.5 MB</span>
+        </div>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        hidden
+        accept={FILE_TYPES}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void attach(f, "file");
+        }}
+      />
+    </div>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
+  );
+}
+function ClipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.2-8.2" />
+    </svg>
   );
 }
 
@@ -653,7 +1041,7 @@ function Media({ id, type, mime, adminKey }: { id: string; type: string; mime: s
     return (
       <a href={url} target="_blank" rel="noreferrer">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt="customer photo" className="ib-img" />
+        <img src={url} alt="photo" className="ib-img" />
       </a>
     );
   }
@@ -700,7 +1088,7 @@ function Style() {
       .ib-status{margin:12px 16px 0;display:flex;flex-direction:column;gap:6px;font-size:13px;}
       .ib-status-row{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;}
       .ib-fails{border-top:1px solid #eee7d7;padding-top:6px;font-size:12px;}
-      .ib-main{flex:1;display:grid;grid-template-columns:340px 1fr;gap:14px;padding:14px 16px;min-height:0;}
+      .ib-main{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;padding:14px 16px;min-height:0;}
       .ib-list{background:#fff;border:2px solid #141414;border-radius:12px;overflow-y:auto;max-height:calc(100vh - 90px);}
       .ib-tabs{display:flex;gap:6px;padding:8px;border-bottom:2px solid #141414;position:sticky;top:0;background:#fff;z-index:1;}
       .ib-tab{border:2px solid #141414;border-radius:99px;padding:3px 12px;background:#fff;font-weight:700;cursor:pointer;font-size:12.5px;}
@@ -735,9 +1123,9 @@ function Style() {
       .ib-samples{border-top:1px solid #eee7d7;padding-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
       .ib-samples ul{margin:4px 0 0;padding-left:18px;font-size:12px;width:100%;}
       .ib-bub-tag{font-size:11px;font-weight:800;color:#3b5b8c;margin-bottom:3px;}
-      .ib-bub-text{white-space:pre-wrap;word-wrap:break-word;line-height:1.45;}
+      .ib-bub-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;}
       .ib-bub-meta{font-size:10.5px;color:#6b6b6b;margin-top:3px;text-align:right;}
-      .ib-bub-err{font-size:11.5px;color:#a32d2d;margin-top:3px;}
+      .ib-bub-err{font-size:11.5px;color:#a32d2d;margin-top:3px;overflow-wrap:anywhere;}
       .ib-s-failed{color:#E5443A;font-weight:800;} .ib-s-sent{color:#2E9E5B;} .ib-s-queued{color:#b07d00;}
       .ib-img{max-width:240px;max-height:300px;border-radius:8px;display:block;border:1px solid #eee7d7;}
       .ib-audio{max-width:240px;}
@@ -745,8 +1133,22 @@ function Style() {
       .ib-compose-row{display:flex;gap:8px;align-items:flex-end;}
       .ib-textarea{resize:vertical;min-height:44px;}
       .ib-closed{font-size:13px;color:#6b6b6b;}
+      .ib-media{margin-bottom:8px;}
+      .ib-media-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+      .ib-media-hint{font-size:11.5px;}
+      .ib-icon{display:inline-flex;align-items:center;gap:5px;}
+      .ib-icon svg{width:15px;height:15px;}
+      .ib-rec{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700;}
+      .ib-rec-dot{width:11px;height:11px;border-radius:99px;background:#E5443A;animation:ib-blink 1s infinite;}
+      @keyframes ib-blink{50%{opacity:.25;}}
+      @media (prefers-reduced-motion: reduce){.ib-rec-dot{animation:none;}}
+      .ib-att{display:flex;flex-direction:column;gap:7px;align-items:flex-start;border:2px dashed #141414;border-radius:10px;padding:8px 10px;background:#fffaf0;}
+      .ib-att .ib-input{max-width:420px;}
+      .ib-att-info{overflow-wrap:anywhere;}
+      .ib-att-img{max-width:140px;max-height:140px;border-radius:8px;border:1px solid #eee7d7;display:block;}
+      .ib-att-btns{display:flex;gap:8px;}
       @media (max-width: 760px){
-        .ib-main{grid-template-columns:1fr;padding:10px;}
+        .ib-main{grid-template-columns:minmax(0,1fr);padding:10px;}
         .ib-main.ib-has-thread .ib-list{display:none;}
         .ib-main:not(.ib-has-thread) .ib-thread{display:none;}
         .ib-back{display:inline-block;}
