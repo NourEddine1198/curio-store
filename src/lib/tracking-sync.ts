@@ -6,6 +6,7 @@ import { triageParcel } from "@/lib/suivi";
 import { POST_SHIP_ACTIVE, SHIP_RANK, type StatusKey } from "@/lib/order-status";
 import { isOrderDZManaged, orderDZManagedWhere } from "@/lib/orderdz";
 import { ZR_PARCEL_ID_RE } from "@/lib/carrier/zrexpress-adapter";
+import { queueDeliveryUpdate } from "@/lib/whatsapp-notify";
 
 // Orders OrderDZ handles end to end: the OrderDZ status sync
 // (src/lib/orderdz-sync.ts) follows them up to "confirmed" and records the ZR
@@ -109,6 +110,8 @@ export interface TrackingSyncReport {
   needAction: number;
   byStatus: Record<string, number>;
   unknownStatuses: string[];
+  /** WhatsApp updates queued for the customer (sent by the whatsapp job) */
+  waQueued: number;
   ranAt: string;
 }
 
@@ -203,7 +206,7 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
   const report: TrackingSyncReport = {
     ok: true, scanned: 0, resolved: 0, changed: 0, courierNotes: 0,
     parcelsCached: 0, needAction: 0,
-    byStatus: {}, unknownStatuses: [], ranAt,
+    byStatus: {}, unknownStatuses: [], waQueued: 0, ranAt,
   };
 
   // Parcels with a known tracking code from the last 180 days — wide on
@@ -332,6 +335,17 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
     report.changed += 1;
     report.byStatus[mapped] = (report.byStatus[mapped] || 0) + 1;
     writes += 1;
+
+    // ── WhatsApp update for the customer ──
+    // Only QUEUED here (one row); the whatsapp job sends it a few minutes
+    // later. Best-effort: the status move above is already saved, and a
+    // WhatsApp problem must never undo or stall it. Switched off unless
+    // WHATSAPP_NOTIFY is set, in which case this is a no-op without a read.
+    try {
+      if ((await queueDeliveryUpdate(o, mapped, info)) === "queued") report.waQueued += 1;
+    } catch (err) {
+      console.error("whatsapp queue failed (status sync unaffected):", err);
+    }
   }
 
   // Remember when we last ran (rate-limits the agent's refresh button).

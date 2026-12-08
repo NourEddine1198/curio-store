@@ -53,6 +53,10 @@ export interface TrackingInfo extends EcotrackTrackingInfo {
   rawSituation?: string | null;
   /** ZR only: is the parcel in the office the customer collects from? Null = unknown. */
   atDestinationOffice?: boolean | null;
+  /** ZR only: the customer's number as the courier holds it (agents fix it there on the call). */
+  customerPhone?: string | null;
+  /** ZR only: the office the customer collects from (stop-desk parcels). */
+  destinationHubId?: string | null;
 }
 
 export interface CreateResult {

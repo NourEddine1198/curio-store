@@ -37,6 +37,7 @@ import { moveStock, linesFromItems } from "./stock";
 import { sendTelegram } from "./telegram";
 import { fetchOrderDZOrder, orderDZManagedWhere, type OrderDZOrderView } from "./orderdz";
 import { ZR_PARCEL_ID_RE, zrTrackingNumberForParcelId } from "./carrier/zrexpress-adapter";
+import { queueDeliveryUpdate } from "./whatsapp-notify";
 
 /** OrderDZ's order statuses (its OrderController $statusList) → ours. */
 export const ORDERDZ_STATUS_MAP: Record<string, StatusKey> = {
@@ -245,6 +246,20 @@ async function applyOne(o: ScannedOrder, dz: OrderDZOrderView, report: OrderDZSy
       });
       report.changed += 1;
       report.byStatus[String(data.status)] = (report.byStatus[String(data.status)] || 0) + 1;
+
+      // WhatsApp update, when OrderDZ saw the parcel move before our own
+      // tracking sync did (that sync would then find nothing new and send
+      // nothing). OrderDZ ships with ZR, and gives no office detail, so a
+      // "ready at the office" is NOT sent from here: we only say that when ZR
+      // itself confirms the customer's own office. Best-effort, never blocks.
+      try {
+        await queueDeliveryUpdate({ id: o.id, shippedAt: o.shippedAt }, String(data.status), {
+          status: dz.status, lastActivityStatus: null, attempts: [], driverName: null, driverPhone: null,
+          stopDesk: null, carrier: "zrexpress", rawState: null, rawSituation: dz.status, atDestinationOffice: null,
+        });
+      } catch (err) {
+        console.error("whatsapp queue failed (OrderDZ sync unaffected):", err);
+      }
     }
     if (data.trackingCode) {
       await db.orderEvent.create({

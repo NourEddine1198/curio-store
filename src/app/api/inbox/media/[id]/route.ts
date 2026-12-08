@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { isAdmin } from "@/lib/wa-admin";
+import { fetchMedia } from "@/lib/whatsapp";
+
+// GET /api/inbox/media/:mediaId — a customer's photo / voice note / file,
+// fetched from Meta with our token. Only media that arrived in OUR inbox can
+// be asked for. Meta keeps media for about 30 days; after that this says so.
+
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const maxDuration = 25;
+
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!isAdmin(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const id = (await params).id;
+  if (!/^\d{5,30}$/.test(id)) return NextResponse.json({ error: "bad media id" }, { status: 400 });
+  try {
+    const known = await db.waMessage.findFirst({ where: { mediaId: id, direction: "in" }, select: { id: true } });
+    if (!known) return NextResponse.json({ error: "unknown media" }, { status: 404 });
+
+    const r = await fetchMedia(id);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+    return new NextResponse(r.bytes, {
+      status: 200,
+      headers: {
+        "Content-Type": r.contentType,
+        "Cache-Control": "private, max-age=3600",
+        "Content-Disposition": "inline",
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/inbox/media/[id]:", err);
+    return NextResponse.json({ error: "could not load the media" }, { status: 500 });
+  }
+}

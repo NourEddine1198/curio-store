@@ -628,6 +628,64 @@ model FinanceSetting {
   updatedAt DateTime @updatedAt
 }
 
+// ════════════════════════════════════════════════════════════
+// WHATSAPP — delivery updates out, customer messages in (/inbox)
+//
+// Replaces the Railway tracker (its trial expired ~Oct 2026 and took
+// the updates AND the inbox down with it). Everything now runs inside
+// the store, so there is no second server that can quietly die.
+//
+// Two tables, no Prisma relation between them ON PURPOSE: Neon's HTTP
+// driver has no transactions, and a relation invites nested writes.
+// `phone` is the join key — WhatsApp's own form, digits only ("2135…").
+// ════════════════════════════════════════════════════════════
+
+// One row per customer phone = one thread in the inbox.
+model WaConversation {
+  phone         String    @id                // "213555123456" — WhatsApp's wa_id form
+  name          String?                      // WhatsApp profile name, else the order's name
+  lastMessageAt DateTime  @default(now())
+  lastInboundAt DateTime?                    // opens the 24 h window for free-form replies
+  lastPreview   String?                      // first ~120 chars of the last message
+  lastDirection String?                      // "in" | "out"
+  unread        Int       @default(0)
+  lastAlertAt   DateTime?                    // Telegram ping throttle (one per 10 min per thread)
+  createdAt     DateTime  @default(now())
+
+  @@index([lastMessageAt])
+}
+
+// Every message in either direction, plus the delivery updates queue.
+//
+// A delivery update is CLAIMED by inserting a row with a unique
+// `notifyKey` ("<orderId>:<kind>") and status "queued". The unique key
+// is what makes "one message per order per kind" true even if two
+// syncs race: the second insert fails and sends nothing.
+model WaMessage {
+  id           String   @id @default(cuid())
+  phone        String                        // WaConversation.phone
+  direction    String                        // "in" | "out"
+  type         String   @default("text")     // text | image | audio | video | document | sticker | location | template | …
+  body         String?  @db.Text
+  mediaId      String?                       // WhatsApp media id (fetchable ~30 days)
+  mimeType     String?
+  waMessageId  String?  @unique              // WhatsApp's wamid — dedupes webhook retries
+  status       String   @default("received") // in: received · out: queued | sent | failed | skipped
+  error        String?  @db.Text
+  attempts     Int      @default(0)          // send tries; a retryable failure stays queued, 3 strikes = failed
+  claimedAt    DateTime?                     // when a send job took it (status "sending"); stuck > 10 min = outcome unknown
+  templateName String?
+  payload      Json?                         // template language + params, kept for a resend
+  orderId      String?
+  notifyKey    String?  @unique              // "<orderId>:<kind>" — one update per order per kind
+  sentBy       String?                       // "system" | admin label for manual replies
+  createdAt    DateTime @default(now())
+
+  @@index([phone, createdAt])
+  @@index([status, createdAt])
+  @@index([orderId])
+}
+
 // ─── Enums ──────────────────────────────────────────────────
 enum OrderStatus {
   PENDING          // Just placed

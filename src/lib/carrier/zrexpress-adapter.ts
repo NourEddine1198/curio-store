@@ -86,6 +86,7 @@ interface ZrParcel {
   deliveryAddress?: { hubId?: string; hubName?: string; district?: string; city?: string };
   /** The ZR office the parcel is in right now. */
   lastLocationHubId?: string;
+  customer?: { name?: string; phone?: { number1?: string; number2?: string } };
   deliveryPerson?: {
     firstName?: string;
     lastName?: string;
@@ -611,6 +612,8 @@ export const zrexpressCarrier: Carrier = {
         rawState: p.state?.name ?? null,
         rawSituation: p.situation?.name ?? p.situation?.slug ?? null,
         atDestinationOffice: atDestinationOffice(p),
+        customerPhone: p.customer?.phone?.number1 ?? null,
+        destinationHubId: p.deliveryAddress?.hubId ?? null,
       };
     }
     return { ok: r.ok, error: r.error, info };
