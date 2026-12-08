@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       take: 200,
       select: {
         id: true, direction: true, type: true, body: true, mediaId: true, mimeType: true,
-        status: true, error: true, templateName: true, sentBy: true, createdAt: true, orderId: true,
+        status: true, error: true, templateName: true, sentBy: true, createdAt: true, claimedAt: true, orderId: true,
       },
     });
     const variants = phoneVariants(phone);

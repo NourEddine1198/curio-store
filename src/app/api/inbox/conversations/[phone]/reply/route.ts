@@ -50,25 +50,34 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
 
     const res = await sendText(phone, text);
+    // WhatsApp did not answer in time: it MAY have gone out. Said so plainly
+    // ("unknown"), never "not sent" — that is how a customer gets the same
+    // message twice when the owner types it again.
+    const uncertain = !res.ok && !!res.uncertain;
 
     // From here the message has gone out (or not). Bookkeeping that fails
-    // must not turn a sent reply into "not sent" — that is how a customer
-    // gets the same message twice.
+    // must not turn a sent reply into "not sent".
     let msg = null;
     try {
       msg = await db.waMessage.update({
         where: { id: row.id },
-        data: res.ok ? { status: "sent", waMessageId: res.waMessageId } : { status: "failed", error: res.error },
+        data: res.ok
+          ? { status: "sent", waMessageId: res.waMessageId }
+          : { status: uncertain ? "unknown" : "failed", error: res.error },
         select,
       });
       if (res.ok) {
+        // unread is NOT zeroed here: a message that landed while the agent was
+        // typing stays unread until the thread really shows it (read route).
         await touchConversation(phone, { preview: text, direction: "out" });
-        await db.waConversation.update({ where: { phone }, data: { unread: 0 } });
       }
     } catch (err) {
       console.error("reply: sent, but recording it failed:", err);
     }
-    return NextResponse.json({ ok: res.ok, error: res.ok ? undefined : res.error, message: msg }, { status: res.ok ? 200 : 502 });
+    return NextResponse.json(
+      { ok: res.ok, uncertain, error: res.ok ? undefined : res.error, message: msg },
+      { status: res.ok ? 200 : 502 }
+    );
   } catch (err) {
     console.error("POST /api/inbox/conversations/[phone]/reply:", err);
     return NextResponse.json({ error: "could not send" }, { status: 500 });

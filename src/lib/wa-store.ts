@@ -13,39 +13,59 @@ export function isUniqueViolation(err: unknown): boolean {
   return (err as { code?: string })?.code === "P2002";
 }
 
+/**
+ * Record a message on its thread.
+ *   quiet — an inbound event that is not a real message (a reaction): kept
+ *           in the thread, but no unread badge, no new reply window, and the
+ *           list order and preview stay as they are.
+ * Times only move FORWARD: Meta does not promise delivery order, and a
+ * message it re-delivers an hour late must not drag the thread (or the 24 h
+ * reply window) back in time.
+ */
 export async function touchConversation(
   phone: string,
-  opts: { name?: string | null; preview: string; direction: "in" | "out"; at?: Date }
+  opts: { name?: string | null; preview: string; direction: "in" | "out"; at?: Date; quiet?: boolean }
 ): Promise<void> {
   const at = opts.at ?? new Date();
-  const inbound = opts.direction === "in";
-  const update = {
-    lastMessageAt: at,
-    lastPreview: previewOf(opts.preview),
-    lastDirection: opts.direction,
-    ...(inbound ? { lastInboundAt: at, unread: { increment: 1 } } : {}),
-    ...(opts.name ? { name: opts.name.slice(0, 80) } : {}),
-  };
-  const existing = await db.waConversation.findUnique({ where: { phone }, select: { phone: true } });
+  const counts = opts.direction === "in" && !opts.quiet;
+  const name = opts.name ? opts.name.slice(0, 80) : null;
+
+  const update = (cur: { lastMessageAt: Date; lastInboundAt: Date | null }) => ({
+    ...(!opts.quiet && at >= cur.lastMessageAt
+      ? { lastMessageAt: at, lastPreview: previewOf(opts.preview), lastDirection: opts.direction }
+      : {}),
+    ...(counts ? { unread: { increment: 1 } } : {}),
+    ...(counts && (!cur.lastInboundAt || at > cur.lastInboundAt) ? { lastInboundAt: at } : {}),
+    ...(name ? { name } : {}),
+  });
+  const read = () =>
+    db.waConversation.findUnique({ where: { phone }, select: { lastMessageAt: true, lastInboundAt: true } });
+
+  const existing = await read();
   if (existing) {
-    await db.waConversation.update({ where: { phone }, data: update });
+    const data = update(existing);
+    if (Object.keys(data).length) await db.waConversation.update({ where: { phone }, data });
     return;
   }
   try {
     await db.waConversation.create({
       data: {
         phone,
-        name: opts.name ? opts.name.slice(0, 80) : null,
+        name,
         lastMessageAt: at,
         lastPreview: previewOf(opts.preview),
         lastDirection: opts.direction,
-        lastInboundAt: inbound ? at : null,
-        unread: inbound ? 1 : 0,
+        lastInboundAt: counts ? at : null,
+        unread: counts ? 1 : 0,
       },
     });
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
-    await db.waConversation.update({ where: { phone }, data: update });
+    const now = await read();
+    if (now) {
+      const data = update(now);
+      if (Object.keys(data).length) await db.waConversation.update({ where: { phone }, data });
+    }
   }
 }
 

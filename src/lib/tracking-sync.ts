@@ -6,7 +6,7 @@ import { triageParcel } from "@/lib/suivi";
 import { POST_SHIP_ACTIVE, SHIP_RANK, type StatusKey } from "@/lib/order-status";
 import { isOrderDZManaged, orderDZManagedWhere } from "@/lib/orderdz";
 import { ZR_PARCEL_ID_RE } from "@/lib/carrier/zrexpress-adapter";
-import { queueDeliveryUpdate } from "@/lib/whatsapp-notify";
+import { alertOnce, notifyMode, queueDeliveryUpdate } from "@/lib/whatsapp-notify";
 
 // Orders OrderDZ handles end to end: the OrderDZ status sync
 // (src/lib/orderdz-sync.ts) follows them up to "confirmed" and records the ZR
@@ -45,6 +45,17 @@ function hasTrackingNumber(o: { trackingCode: string | null }): boolean {
 // ─────────────────────────────────────────────────────────────
 
 const WRITE_CAP = 200;
+/**
+ * WhatsApp queueing stops this long after the job started (60 s ceiling).
+ * Generous on purpose: an update not queued now is lost for good (only NEW
+ * moves queue anything), while the suivi cache pass after it catches up on
+ * the next run.
+ */
+const WA_QUEUE_UNTIL_MS = 48_000;
+/** With WhatsApp on, no NEW status move after this (see the status loop)... */
+const WA_MOVES_UNTIL_MS = 35_000;
+/** ...except the first few of each run, so a slow courier read can never freeze every parcel. */
+const MIN_MOVES_PER_RUN = 10;
 // Two separate caps, not one shared budget. A single slice over the
 // concatenated list let the active parcels eat all of it, so once we pass
 // ~250 in flight the delivered ones would never be cached — emptying the
@@ -112,6 +123,10 @@ export interface TrackingSyncReport {
   unknownStatuses: string[];
   /** WhatsApp updates queued for the customer (sent by the whatsapp job) */
   waQueued: number;
+  /** status moves whose WhatsApp update was dropped because the job ran out of time */
+  waSkippedForTime: number;
+  /** WhatsApp on: parcels left unmoved for the next run, so each move keeps its message. */
+  movesLeftForNextRun: boolean;
   ranAt: string;
 }
 
@@ -202,12 +217,16 @@ async function cacheParcels(
 }
 
 export async function runTrackingSync(): Promise<TrackingSyncReport> {
+  const startedAt = Date.now();
   const ranAt = new Date().toISOString();
   const report: TrackingSyncReport = {
     ok: true, scanned: 0, resolved: 0, changed: 0, courierNotes: 0,
     parcelsCached: 0, needAction: 0,
-    byStatus: {}, unknownStatuses: [], waQueued: 0, ranAt,
+    byStatus: {}, unknownStatuses: [], waQueued: 0, waSkippedForTime: 0, movesLeftForNextRun: false, ranAt,
   };
+  // Switched off = nothing collected, nothing queued, no extra reads.
+  const waOn = notifyMode() !== "off";
+  const waCandidates: { o: { id: string; shippedAt: Date | null; status: string }; mapped: string; info: EcotrackTrackingInfo }[] = [];
 
   // Parcels with a known tracking code from the last 180 days — wide on
   // purpose: Ecotrack still answers old codes, so this also heals the
@@ -254,6 +273,15 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
   let writes = 0;
   for (const o of orders) {
     if (writes >= WRITE_CAP) break;
+    // With WhatsApp on, a move and its message travel together. Past this
+    // point the remaining parcels wait for the next run (30 min), where they
+    // move WITH their message, instead of moving now and their message being
+    // squeezed out by the queue's time limit below (lost for good).
+    if (waOn && writes >= MIN_MOVES_PER_RUN && Date.now() - startedAt > WA_MOVES_UNTIL_MS) {
+      report.movesLeftForNextRun = true;
+      console.warn("tracking sync: stopped moving parcels early so their WhatsApp updates fit; the rest move next run");
+      break;
+    }
     const info: EcotrackTrackingInfo | undefined = eco.info[o.trackingCode!];
     if (!info) continue;
 
@@ -336,16 +364,9 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
     report.byStatus[mapped] = (report.byStatus[mapped] || 0) + 1;
     writes += 1;
 
-    // ── WhatsApp update for the customer ──
-    // Only QUEUED here (one row); the whatsapp job sends it a few minutes
-    // later. Best-effort: the status move above is already saved, and a
-    // WhatsApp problem must never undo or stall it. Switched off unless
-    // WHATSAPP_NOTIFY is set, in which case this is a no-op without a read.
-    try {
-      if ((await queueDeliveryUpdate(o, mapped, info)) === "queued") report.waQueued += 1;
-    } catch (err) {
-      console.error("whatsapp queue failed (status sync unaffected):", err);
-    }
+    // WhatsApp update for the customer: noted here, queued after the loop
+    // (see below). `o.status` is still the status BEFORE this move.
+    if (waOn) waCandidates.push({ o, mapped, info });
   }
 
   // Remember when we last ran (rate-limits the agent's refresh button).
@@ -358,6 +379,32 @@ export async function runTrackingSync(): Promise<TrackingSyncReport> {
   const stamp = await db.siteSetting.findUnique({ where: { key: "trackingSyncLastRunAt" } });
   if (stamp) await db.siteSetting.update({ where: { key: "trackingSyncLastRunAt" }, data: { value: ranAt } });
   else await db.siteSetting.create({ data: { key: "trackingSyncLastRunAt", value: ranAt } });
+
+  // ── WhatsApp updates for the customers ──
+  // Only QUEUED here (one row each); the whatsapp job sends them a few
+  // minutes later. Done AFTER every status move is saved, and with its own
+  // time limit: each one costs a few reads, and on a busy morning they must
+  // never push this job past its 60 s ceiling. Best-effort: a WhatsApp
+  // problem never undoes or stalls a status move.
+  for (let i = 0; i < waCandidates.length; i++) {
+    if (Date.now() - startedAt > WA_QUEUE_UNTIL_MS) {
+      report.waSkippedForTime = waCandidates.length - i;
+      console.warn(`whatsapp: ${report.waSkippedForTime} delivery update(s) not queued, the tracking job ran out of time`);
+      break;
+    }
+    const c = waCandidates[i];
+    try {
+      if ((await queueDeliveryUpdate(c.o, c.mapped, c.info)) === "queued") report.waQueued += 1;
+    } catch (err) {
+      console.error("whatsapp queue failed (status sync unaffected):", err);
+    }
+  }
+  if (report.waSkippedForTime > 0) {
+    await alertOnce(
+      "waAlertQueueAt",
+      `⚠️ WhatsApp delivery updates: ${report.waSkippedForTime} parcel move(s) were NOT queued (the tracking job ran out of time). Those customers get no update for that move.`
+    );
+  }
 
   // ── suivi cache (phase 2) ──
   // Live parcels PLUS recently delivered ones: a delivered parcel still

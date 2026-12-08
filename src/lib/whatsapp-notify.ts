@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { SHIP_RANK } from "@/lib/order-status";
 import zrOffices from "@/data/zr-offices.json";
 import type { TrackingInfo } from "@/lib/carrier/types";
 import { toInternationalDZ } from "@/lib/carrier/zr-client";
@@ -27,8 +28,19 @@ import { isUniqueViolation, readStamp, touchConversation, writeStamp } from "@/l
 //   • One message per order per kind (a unique key in the database), except
 //     "out for delivery" and "problem", which may come once per day — a
 //     second attempt tomorrow is real news, a second sync today is not.
-//   • Latest only: a message that sat queued over 6 hours is dropped, never
-//     sent late ("your parcel is with the driver" the next morning is wrong).
+//   • Latest only: "out for delivery" that sat queued over 6 hours is dropped
+//     ("your parcel is with the driver" the next morning is wrong). The
+//     others may wait out the night (moves seen late in the evening go out
+//     at the first morning run), but never more than 16 hours.
+//   • Forward only: a parcel that moves BACK (office → road again) sends
+//     nothing once the customer heard of a later step. And an update only
+//     goes if, at send time, the parcel is STILL where the message says:
+//     no "picked up" the morning after "out for delivery", no "waiting at
+//     the office" for a parcel that has left it.
+//   • A cancel or a wrong number anywhere in the parcel's story = nothing,
+//     whatever the update (it would reach someone who said no, or a stranger).
+//   • A send whose outcome is unknown (timeout) is never re-sent: it is
+//     marked "unknown". A duplicate message is the one mistake we never risk.
 //   • Failures ping Telegram, at most every 6 hours.
 // ─────────────────────────────────────────────────────────────
 
@@ -77,7 +89,15 @@ const KIND_PREVIEW: Record<NotifyKind, string> = {
 /** Kinds that may be sent again on a later day (a new attempt is new news). */
 const DAILY_KINDS = new Set<NotifyKind>(["out_for_delivery", "problem"]);
 
-const STALE_MS = 6 * 3600_000;
+/** How long a queued update may wait before it is no longer worth sending. */
+const STALE_MS: Record<NotifyKind, number> = {
+  out_for_delivery: 6 * 3600_000, // same-day news only
+  problem: 14 * 3600_000, // an evening failure is still worth a call-back the next morning
+  picked_up: 16 * 3600_000,
+  ready_for_pickup: 16 * 3600_000,
+  delivered: 16 * 3600_000,
+};
+const STALE_FALLBACK_MS = 6 * 3600_000;
 const MAX_ATTEMPTS = 3;
 const TEST_DAILY_CAP = 15;
 const SHIPPED_MAX_AGE_MS = 30 * 86400_000;
@@ -114,21 +134,40 @@ function norm(s: string | null | undefined): string {
     .replace(/^_+|_+$/g, "");
 }
 
+// Any of these anywhere in the parcel's story = send nothing: the customer
+// cancelled or refused, or the number is wrong (a message to a wrong number
+// reaches a stranger, with our customer's name and order in it). Never
+// "errone" alone: «adresse erronée» is a normal failure with a reason.
+const NO_MESSAGE_WORDS =
+  /ann?ul|refus|ne_veut|veut_pas|pas_interess|retour_demand|demande_retour|faux|mauvais_(?:num|tel)|wrong_num|erreur_d\w*_(?:num|tel)|num\w*_(?:erron|incorrect|invalid|inexist)|(?:^|[\s_])(?:tel|telephone|n|no)_(?:erron|incorrect|invalid)|n_existe|pas_attribu|non_attribu|non_valid|inexistant/;
+
+/**
+ * The parcel's story says "send nothing": its state, situation and attempts,
+ * plus the courier notes saved on the order (ZR keeps only its LATEST
+ * situation; an earlier «Faux numéro» lives on in those notes).
+ */
+function saysNoMessage(info: Pick<TrackingInfo, "rawSituation" | "attempts" | "status">, notes: (string | null)[] = []): boolean {
+  const story = [info.rawSituation, info.status, ...(info.attempts ?? []).map((a) => a?.text), ...notes].map(norm).join(" ");
+  return NO_MESSAGE_WORDS.test(story);
+}
+
 /**
  * The courier's failure words → a short Darija reason for {{3}} of
  * delivery_problem («السبب: …»). Never blames the customer.
- * null = send nothing: they cancelled, refused, or the number is wrong
- * (a message to a wrong number reaches the wrong person).
+ * null = send nothing. Only the four reasons below send anything: a courier
+ * word we don't recognise could hide a cancel or a wrong number, and a vague
+ * "problem" message helps nobody.
  */
 export function problemReason(info: Pick<TrackingInfo, "rawSituation" | "attempts" | "status">): string | null {
+  if (saysNoMessage(info)) return null;
+  // The reason itself is read from the LATEST word only.
   const last = info.attempts?.length ? info.attempts[info.attempts.length - 1]?.text : "";
   const s = `${norm(info.rawSituation)} ${norm(last)}`;
-  if (/annul|faux_num|mauvais_num|refus/.test(s)) return null;
-  if (/repond|reponse|repondeur|no_answer/.test(s)) return "الليفرور عيّطلك وما لحقش يحكمك";
+  if (/repond|reponse|repondeur|decroche|no_answer/.test(s)) return "الليفرور عيّطلك وما لحقش يحكمك";
   if (/injoignable|eteint|ferme|hors_service|joignable/.test(s)) return "التيليفون تاعك كان مطفي ولا ما يدخلش";
   if (/commune/.test(s)) return "كاين غلطة في البلدية تاع الكوموند";
   if (/adresse|introuvable/.test(s)) return "الليفرور ما لقاش العنوان";
-  return "مشكل في التوصيل";
+  return null;
 }
 
 export function kindForMove(mapped: string, info: Pick<TrackingInfo, "carrier" | "atDestinationOffice">): NotifyKind | null {
@@ -196,14 +235,28 @@ function algiersDay(d = new Date()): string {
 }
 
 // ─── 1. QUEUE ───────────────────────────────────────────────
-export type QueueOutcome = "queued" | "off" | "not-a-message" | "kind-disabled" | "too-old" | "no-reason" | "duplicate" | "no-phone" | "no-test-phone" | "test-cap";
+export type QueueOutcome =
+  | "queued" | "off" | "not-a-message" | "kind-disabled" | "too-old" | "no-reason" | "duplicate"
+  | "no-phone" | "no-test-phone" | "test-cap" | "moved-back" | "office-order" | "no-contact";
+
+/** The status each update announces. At send time the order must still be in it. */
+const KIND_STATUS: Record<NotifyKind, string> = {
+  picked_up: "IN_TRANSIT",
+  out_for_delivery: "OUT_FOR_DELIVERY",
+  ready_for_pickup: "AT_STOPDESK",
+  problem: "DELIVERY_FAILED",
+  delivered: "DELIVERED",
+};
+
+/** Statuses that mean the customer has heard (or will) of a step past "picked up". */
+const PAST_PICKUP = ["OUT_FOR_DELIVERY", "DELIVERY_FAILED", "DELIVERED"];
 
 /**
  * Called by the tracking sync right after it records a status move.
  * Writes at most one row. Never throws (the caller also wraps it).
  */
 export async function queueDeliveryUpdate(
-  o: { id: string; shippedAt: Date | null },
+  o: { id: string; shippedAt: Date | null; status: string },
   mapped: string,
   info: TrackingInfo
 ): Promise<QueueOutcome> {
@@ -212,6 +265,22 @@ export async function queueDeliveryUpdate(
   const kind = kindForMove(mapped, info);
   if (!kind) return "not-a-message";
   if (!enabledKinds().has(kind)) return "kind-disabled";
+  // Forward only, as the customer sees it. The sync lets a ZR parcel go back
+  // on the road (office → in transit, `o.status` is the status BEFORE this
+  // move). Leaving the SENDING office is real news ("picked up"); after the
+  // driver had it, or after any later update, it would be wrong.
+  if ((SHIP_RANK[mapped] ?? 0) < (SHIP_RANK[o.status] ?? 0)) {
+    if (o.status !== "AT_STOPDESK") return "moved-back";
+    const [laterStep, laterUpdate] = await Promise.all([
+      db.orderEvent.findFirst({ where: { orderId: o.id, kind: "status", status: { in: PAST_PICKUP } }, select: { id: true } }),
+      db.waMessage.findFirst({ where: { orderId: o.id, sentBy: "system", templateName: { not: TEMPLATES[kind].name } }, select: { id: true } }),
+    ]);
+    if (laterStep || laterUpdate) return "moved-back";
+  }
+  // ZR's money ladder is livré → encaissé → recouvert. «recouvert» (ZR has
+  // paid us) seen FIRST means we missed the delivery by days: "delivered"
+  // now is stale. (Encaissé first is common, 23 of 53 on 8 Dec: still sent.)
+  if (kind === "delivered" && info.carrier === "zrexpress" && norm(info.rawState) === "recouvert") return "too-old";
   // Cheap check first; the order's own createdAt is checked after the read below.
   if (o.shippedAt && Date.now() - o.shippedAt.getTime() > SHIPPED_MAX_AGE_MS) return "too-old";
 
@@ -221,15 +290,27 @@ export async function queueDeliveryUpdate(
     if (!third) return "no-reason";
   }
 
-  const order = await db.order.findUnique({
-    where: { id: o.id },
-    select: {
-      orderNumber: true, customerName: true, customerPhone: true, createdAt: true,
-      officeHubId: true, officeName: true, officeCommune: true, wilayaName: true,
-      items: { select: { quantity: true, product: { select: { name: true } } } },
-    },
-  });
+  const [order, courierNotes] = await Promise.all([
+    db.order.findUnique({
+      where: { id: o.id },
+      select: {
+        orderNumber: true, customerName: true, customerPhone: true, createdAt: true, deliveryType: true,
+        officeHubId: true, officeName: true, officeCommune: true, wilayaName: true,
+        items: { select: { quantity: true, product: { select: { name: true } } } },
+      },
+    }),
+    db.orderEvent.findMany({ where: { orderId: o.id, kind: "courier" }, select: { note: true }, take: 50 }),
+  ]);
   if (!order) return "not-a-message";
+  // Whatever the update: a cancel or a wrong number in the story = nothing.
+  // A ZR situation the status mapper doesn't know (say «N° erroné») even
+  // leaves the parcel "out for delivery".
+  if (saysNoMessage(info, courierNotes.map((n) => n.note))) return "no-contact";
+  // "The driver is on his way to you" is wrong for a customer collecting
+  // from an office. The courier's own home/office flag wins over ours (an
+  // agent can switch it on the confirmation call).
+  const atOffice = info.stopDesk ?? order.deliveryType === "OFFICE";
+  if (kind === "out_for_delivery" && atOffice) return "office-order";
   // An order the courier picks up without a ship date (an OrderDZ hand-over)
   // is aged by when it was placed: a tracking code that turns up months late
   // must not send "delivered" for a box that arrived long ago.
@@ -294,26 +375,30 @@ export interface SendReport {
   picked: number;
   sent: number;
   failed: number;
+  /** may or may not have reached the customer; never re-sent */
+  unknown: number;
   retrying: number;
   skipped: number;
   errors: string[];
   ranAt: string;
 }
 
-async function alertOnce(key: string, text: string): Promise<void> {
+/** Telegram ping, at most once per ALERT_EVERY_MS per key. Never throws. */
+export async function alertOnce(key: string, text: string): Promise<void> {
   try {
     const last = await readStamp(key);
     if (last && Date.now() - new Date(last).getTime() < ALERT_EVERY_MS) return;
-    if (await sendTelegram(text)) await writeStamp(key, new Date().toISOString());
+    // Short: this runs at the very end of a job with a time ceiling.
+    if (await sendTelegram(text, 3000)) await writeStamp(key, new Date().toISOString());
   } catch (err) {
     console.error("whatsapp alert failed:", err);
   }
 }
 
-export async function sendQueuedUpdates(budgetMs = 40_000): Promise<SendReport> {
+export async function sendQueuedUpdates(budgetMs = 25_000): Promise<SendReport> {
   const started = Date.now();
   const mode = notifyMode();
-  const report: SendReport = { ok: true, mode, picked: 0, sent: 0, failed: 0, retrying: 0, skipped: 0, errors: [], ranAt: new Date().toISOString() };
+  const report: SendReport = { ok: true, mode, picked: 0, sent: 0, failed: 0, unknown: 0, retrying: 0, skipped: 0, errors: [], ranAt: new Date().toISOString() };
 
   // Off = not even a database read: the job wakes nothing.
   if (mode === "off") return report;
@@ -326,18 +411,19 @@ export async function sendQueuedUpdates(budgetMs = 40_000): Promise<SendReport> 
 
   // A row left in "sending" means a run died between sending and writing
   // down the result. It MAY have reached the customer, so it is never sent
-  // again: marked failed with an honest "unknown" instead. A duplicate
-  // message is the one mistake we never risk.
+  // again: marked "unknown" instead. A duplicate message is the one mistake
+  // we never risk. (Only this job's own rows: inbox replies are the inbox's.)
   try {
     const stuck = await db.waMessage.findMany({
-      where: { status: "sending", claimedAt: { lt: new Date(Date.now() - 10 * 60_000) } },
+      where: { status: "sending", sentBy: "system", claimedAt: { lt: new Date(Date.now() - 10 * 60_000) } },
       select: { id: true },
       take: 50,
     });
     for (const r of stuck) {
-      await db.waMessage.update({ where: { id: r.id }, data: { status: "failed", error: "outcome unknown: the run stopped mid-send (not retried, to avoid a duplicate)" } });
-      report.failed += 1;
-      if (report.errors.length < 5) report.errors.push("a send stopped midway (outcome unknown)");
+      if (await moveRow(r.id, "sending", { status: "unknown", error: "outcome unknown: the run stopped mid-send (not retried, to avoid a duplicate)" })) {
+        report.unknown += 1;
+        if (report.errors.length < 5) report.errors.push("a send stopped midway (outcome unknown)");
+      }
     }
   } catch (err) {
     console.error("whatsapp: sweeping stuck sends failed:", err);
@@ -347,9 +433,19 @@ export async function sendQueuedUpdates(budgetMs = 40_000): Promise<SendReport> 
     where: { status: "queued", direction: "out" },
     orderBy: { createdAt: "asc" },
     take: 60,
-    select: { id: true, phone: true, templateName: true, payload: true, body: true, attempts: true, createdAt: true },
+    select: { id: true, phone: true, templateName: true, payload: true, body: true, attempts: true, createdAt: true, orderId: true },
   });
   report.picked = rows.length;
+
+  // Where each order is NOW. A row queued last night may have been overtaken
+  // (out for delivery this morning, or back on the road): a message only
+  // goes while the parcel is still exactly where it says. This also keeps
+  // two updates for one order from racing each other across the workers.
+  const orderIds = Array.from(new Set(rows.map((r) => r.orderId).filter((x): x is string => !!x)));
+  const ordersNow = orderIds.length
+    ? await db.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, status: true } })
+    : [];
+  const statusNow = new Map(ordersNow.map((o) => [o.id, o.status as string]));
 
   const tPhone = testPhone();
   let cursor = 0;
@@ -357,32 +453,34 @@ export async function sendQueuedUpdates(budgetMs = 40_000): Promise<SendReport> 
   async function handle(r: (typeof rows)[number]) {
     const p = (r.payload ?? {}) as { lang?: string; params?: string[]; kind?: NotifyKind };
 
-    if (Date.now() - r.createdAt.getTime() > STALE_MS) {
-      await db.waMessage.update({ where: { id: r.id }, data: { status: "skipped", error: "too old to send (over 6 h in the queue)" } });
-      report.skipped += 1;
+    // Every status change below is guarded on the status we read: if another
+    // run moved the row meanwhile, ours finds nothing and steps aside.
+    const staleAfter = (p.kind && STALE_MS[p.kind]) || STALE_FALLBACK_MS;
+    if (Date.now() - r.createdAt.getTime() > staleAfter) {
+      if (await moveRow(r.id, "queued", { status: "skipped", error: `too old to send (over ${Math.round(staleAfter / 3600_000)} h in the queue)` })) report.skipped += 1;
       return;
+    }
+    if (p.kind && r.orderId) {
+      const now = statusNow.get(r.orderId);
+      if (now !== KIND_STATUS[p.kind]) {
+        if (await moveRow(r.id, "queued", { status: "skipped", error: now ? `old news: the parcel is now ${now}` : "the order no longer exists" })) report.skipped += 1;
+        return;
+      }
     }
     // Belt and braces for test mode: whatever is in the queue, only the
     // test phone may receive anything.
     if (mode === "test" && r.phone !== tPhone) {
-      await db.waMessage.update({ where: { id: r.id }, data: { status: "skipped", error: "test mode: not the test phone" } });
-      report.skipped += 1;
+      if (await moveRow(r.id, "queued", { status: "skipped", error: "test mode: not the test phone" })) report.skipped += 1;
       return;
     }
     if (!r.templateName || !p.lang) {
-      await db.waMessage.update({ where: { id: r.id }, data: { status: "failed", error: "row has no template" } });
-      report.failed += 1;
+      if (await moveRow(r.id, "queued", { status: "failed", error: "row has no template" })) report.failed += 1;
       return;
     }
 
     // CLAIM: one UPDATE … WHERE id AND status='queued'. If another run (or a
     // manual call) got here first, this finds nothing and we step aside.
-    try {
-      await db.waMessage.update({ where: { id: r.id, status: "queued" }, data: { status: "sending", attempts: { increment: 1 }, claimedAt: new Date() } });
-    } catch (err) {
-      if ((err as { code?: string })?.code === "P2025") return; // someone else has it
-      throw err;
-    }
+    if (!(await moveRow(r.id, "queued", { status: "sending", attempts: { increment: 1 }, claimedAt: new Date() }))) return;
     const attempts = r.attempts + 1;
 
     const res = await sendTemplate(r.phone, r.templateName, p.lang, p.params ?? []);
@@ -396,8 +494,13 @@ export async function sendQueuedUpdates(budgetMs = 40_000): Promise<SendReport> 
         const name = p.params?.[0] && p.params[0] !== "-" ? p.params[0] : null;
         const label = p.kind ? KIND_PREVIEW[p.kind] : r.templateName;
         await touchConversation(r.phone, { name: mode === "test" ? "TEST" : name, preview: `[Delivery update: ${label}]`, direction: "out" });
+      } else if (res.uncertain) {
+        // Meta may have it. Never re-sent: a duplicate is worse than a miss.
+        await db.waMessage.update({ where: { id: r.id }, data: { status: "unknown", error: res.error } });
+        report.unknown += 1;
+        if (report.errors.length < 5) report.errors.push(res.error);
       } else if (res.retryable && attempts < MAX_ATTEMPTS) {
-        // Meta said "not now" (or did not answer): back in the queue for the next run.
+        // Meta said "not now", or we never reached it: back in the queue.
         await db.waMessage.update({ where: { id: r.id }, data: { status: "queued", error: res.error } });
         report.retrying += 1;
         if (report.errors.length < 5) report.errors.push(res.error);
@@ -427,12 +530,96 @@ export async function sendQueuedUpdates(budgetMs = 40_000): Promise<SendReport> 
 
   await Promise.all([worker(), worker(), worker(), worker()]);
 
-  if (report.failed > 0) {
+  if (report.failed > 0 || report.unknown > 0) {
     report.ok = false;
     await alertOnce(
       "waAlertSendAt",
-      `⚠️ WhatsApp delivery updates: ${report.failed} failed, ${report.sent} sent this run.\nFirst error: ${report.errors[0] ?? "?"}\nOpen /inbox to see them.`
+      `⚠️ WhatsApp delivery updates: ${report.failed} failed, ${report.unknown} unclear (maybe sent, not retried), ${report.sent} sent this run.\nFirst error: ${report.errors[0] ?? "?"}\nOpen /inbox to see them.`
     );
   }
   return report;
+}
+
+// ─── 3. SAMPLES — all five templates to the test phone ──────
+// The safest check there is before customers get anything: the owner sees
+// every message, with real wording and a real map pin, on his own phone.
+// A normal test day may never produce a "problem" or a "ready at the
+// office"; this button does, on demand. Test phone ONLY, whatever the mode.
+const SAMPLE_GAP_MS = 10 * 60_000;
+
+export interface SampleResult {
+  kind: NotifyKind;
+  ok: boolean;
+  error?: string;
+}
+
+export async function sendTemplateSamples(): Promise<
+  { ok: true; to: string; results: SampleResult[] } | { ok: false; error: string; status: number }
+> {
+  if (!waConfigured()) return { ok: false, error: "The WhatsApp keys are not set on Netlify yet.", status: 503 };
+  const to = testPhone();
+  if (!to) return { ok: false, error: "WHATSAPP_TEST_PHONE is not set (or is not a mobile number).", status: 503 };
+  const last = await readStamp("waSampleSentAt");
+  if (last && Date.now() - new Date(last).getTime() < SAMPLE_GAP_MS) {
+    return { ok: false, error: "Samples were sent less than 10 minutes ago. Check the test phone first.", status: 429 };
+  }
+  await writeStamp("waSampleSentAt", new Date().toISOString());
+
+  // A real office with real GPS (the first one listed for Algiers).
+  const wilayas = (zrOffices as unknown as { wilayas: Record<string, { offices?: OfficeRow[] }> }).wilayas;
+  const algiersOffice = (wilayas["16"]?.offices ?? []).find((x) => typeof x.coordinates?.lat === "number");
+  const name = "تجربة";
+  const product = "ركّبني";
+  const third: Record<NotifyKind, string | null> = {
+    picked_up: null,
+    out_for_delivery: driverPhoneText(null),
+    ready_for_pickup: mapLinkFor(algiersOffice?.hubId, { officeName: "Alger" }),
+    problem: problemReason({ rawSituation: "Ne répond pas 1", attempts: [], status: "" }),
+    delivered: null,
+  };
+
+  const results: SampleResult[] = [];
+  for (const kind of ALL_KINDS) {
+    const t = TEMPLATES[kind];
+    const params = [name, product, ...(third[kind] ? [third[kind] as string] : [])].map((x) => cleanParam(x, 200));
+    const row = await db.waMessage.create({
+      data: {
+        phone: to, direction: "out", type: "template", body: renderTemplate(kind, params), templateName: t.name,
+        payload: { kind, lang: t.lang, params, sample: true }, sentBy: "sample", status: "sending", attempts: 1, claimedAt: new Date(),
+      },
+      select: { id: true },
+    });
+    const res = await sendTemplate(to, t.name, t.lang, params);
+    try {
+      await db.waMessage.update({
+        where: { id: row.id },
+        data: res.ok
+          ? { status: "sent", waMessageId: res.waMessageId }
+          : { status: res.uncertain ? "unknown" : "failed", error: res.error },
+      });
+    } catch (err) {
+      console.error("whatsapp samples: recording a result failed:", err);
+    }
+    results.push(res.ok ? { kind, ok: true } : { kind, ok: false, error: res.error });
+  }
+  try {
+    await touchConversation(to, { name: "TEST", preview: "[Sample delivery updates]", direction: "out" });
+  } catch (err) {
+    console.error("whatsapp samples: thread update failed:", err);
+  }
+  return { ok: true, to, results };
+}
+
+/**
+ * Move a row from one status to the next in ONE statement (UPDATE … WHERE id
+ * AND status = from). false = another run moved it first: leave it alone.
+ */
+async function moveRow(id: string, from: string, data: Record<string, unknown>): Promise<boolean> {
+  try {
+    await db.waMessage.update({ where: { id, status: from }, data });
+    return true;
+  } catch (err) {
+    if ((err as { code?: string })?.code === "P2025") return false;
+    throw err;
+  }
 }

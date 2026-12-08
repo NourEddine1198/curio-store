@@ -21,12 +21,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const r = await fetchMedia(id);
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+    // A customer's file is never allowed to act as a web page on our address:
+    // safe type only (fetchMedia), no type guessing, and sandboxed if opened.
+    const viewable = /^(image|audio|video)\//.test(r.contentType);
     return new NextResponse(r.bytes, {
       status: 200,
       headers: {
         "Content-Type": r.contentType,
         "Cache-Control": "private, max-age=3600",
-        "Content-Disposition": "inline",
+        "Content-Disposition": viewable ? "inline" : "attachment",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; media-src 'self'",
       },
     });
   } catch (err) {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendTelegram } from "@/lib/telegram";
-import { verifyWebhookSignature, waPhoneToLocal } from "@/lib/whatsapp";
+import { phoneNumberId, verifyWebhookSignature, waPhoneToLocal } from "@/lib/whatsapp";
 import { isUniqueViolation, previewOf, touchConversation } from "@/lib/wa-store";
 
 // ─── The WhatsApp doorbell ──────────────────────────────────
@@ -115,17 +115,35 @@ function previewFor(type: string, body: string): string {
 
 const ALERT_GAP_MS = 10 * 60_000;
 
+/** Postgres refuses the NUL character in text: one stray \u0000 would make the save fail forever. */
+function clean(s: string | null): string | null {
+  return s == null ? null : s.replace(/\u0000/g, "");
+}
+
+/**
+ * A save that can never succeed, however often Meta re-delivers it (bad
+ * data, not a database hiccup). Answering 500 for it would make Meta retry
+ * for days, waking the database every time.
+ */
+function isPermanentDbError(err: unknown): boolean {
+  const e = err as { name?: string; code?: string };
+  return e?.name === "PrismaClientValidationError" || ["P2000", "P2006", "P2007", "P2011", "P2012", "P2019", "P2020"].includes(e?.code ?? "");
+}
+
 async function saveInbound(m: WaInbound, name: string | null): Promise<void> {
   if (!m?.from || !m?.id) return;
   const phone = m.from.replace(/\D/g, "");
   const d = describe(m);
   const at = m.timestamp ? new Date(Number(m.timestamp) * 1000) : new Date();
   const when = isNaN(at.getTime()) ? new Date() : at;
+  // A reaction (👍 on our "delivered" message) is kept in the thread, but it
+  // is not a message: no unread badge, no ping, no new reply window.
+  const quiet = d.type === "reaction";
 
   try {
     await db.waMessage.create({
       data: {
-        phone, direction: "in", type: d.type, body: d.body || null,
+        phone, direction: "in", type: d.type, body: clean(d.body) || null,
         mediaId: d.mediaId, mimeType: d.mimeType, waMessageId: m.id,
         status: "received", createdAt: when,
       },
@@ -136,20 +154,23 @@ async function saveInbound(m: WaInbound, name: string | null): Promise<void> {
     // message is already saved. But the last attempt may have died AFTER the
     // save and before the thread was updated — then the thread would never
     // show it (or keep an old 24 h window). Repair that, and only that.
+    if (quiet) return;
     const conv = await db.waConversation.findUnique({ where: { phone }, select: { lastInboundAt: true } });
     if (conv?.lastInboundAt && conv.lastInboundAt.getTime() >= when.getTime()) return; // already counted
   }
 
-  const preview = previewFor(d.type, d.body);
-  await touchConversation(phone, { name, preview, direction: "in", at: when });
+  const preview = clean(previewFor(d.type, d.body)) ?? "";
+  await touchConversation(phone, { name: clean(name), preview, direction: "in", at: when, quiet });
+  if (quiet) return;
 
   // Telegram ping — once per thread per 10 minutes, so a customer typing five
-  // short messages in a row is one ping, not five.
+  // short messages in a row is one ping, not five. Short timeout: Meta waits
+  // for this answer.
   try {
     const conv = await db.waConversation.findUnique({ where: { phone }, select: { lastAlertAt: true, name: true } });
     if (!conv?.lastAlertAt || Date.now() - conv.lastAlertAt.getTime() > ALERT_GAP_MS) {
       const who = conv?.name || name || "Customer";
-      const ok = await sendTelegram(`💬 WhatsApp — ${who} (${waPhoneToLocal(phone)})\n${previewOf(preview)}\n\nReply in /inbox`);
+      const ok = await sendTelegram(`💬 WhatsApp — ${who} (${waPhoneToLocal(phone)})\n${previewOf(preview)}\n\nReply in /inbox`, 3000);
       if (ok) await db.waConversation.update({ where: { phone }, data: { lastAlertAt: new Date() } });
     }
   } catch (err) {
@@ -177,6 +198,11 @@ async function saveFailedStatus(s: WaStatus): Promise<"ok" | "retry"> {
 export async function POST(request: NextRequest) {
   const raw = await request.text();
   if (!verifyWebhookSignature(raw, request.headers.get("x-hub-signature-256"))) {
+    // Logged (never the body or the header): a wrong WHATSAPP_APP_SECRET on
+    // Netlify would otherwise refuse every customer message in silence.
+    console.warn(
+      `whatsapp webhook: refused a POST with a bad or missing signature (app secret set: ${Boolean(process.env.WHATSAPP_APP_SECRET)})`
+    );
     return new NextResponse("bad signature", { status: 401 });
   }
 
@@ -188,15 +214,19 @@ export async function POST(request: NextRequest) {
   }
   if (body.object !== "whatsapp_business_account") return new NextResponse("ok", { status: 200 });
 
-  const ourNumber = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const ourNumber = phoneNumberId();
   let failedOnce = false;
 
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
       if (change.field !== "messages" || !change.value) continue;
       const v = change.value;
-      // The same Meta app could serve another number one day: only ours lands here.
-      if (ourNumber && v.metadata?.phone_number_id && v.metadata.phone_number_id !== ourNumber) continue;
+      // Only OUR number lands here. Not ours, or no number named at all (Meta
+      // dashboard's "Test" sample, another number on the same app) = ignored.
+      if (!ourNumber || v.metadata?.phone_number_id !== ourNumber) {
+        console.warn(ourNumber ? "whatsapp webhook: a change for another phone number id was ignored" : "whatsapp webhook: WHATSAPP_PHONE_NUMBER_ID not set, change ignored");
+        continue;
+      }
 
       const names = new Map<string, string>();
       for (const c of v.contacts ?? []) if (c.wa_id && c.profile?.name) names.set(c.wa_id, c.profile.name);
@@ -205,8 +235,13 @@ export async function POST(request: NextRequest) {
         try {
           await saveInbound(m, names.get(m.from) ?? null);
         } catch (err) {
-          failedOnce = true;
-          console.error("whatsapp webhook: could not save a message:", err);
+          if (isPermanentDbError(err)) {
+            // Logged without the message itself; Meta is told "ok" so it stops re-sending.
+            console.error(`whatsapp webhook: a message could not be stored and never will be (type ${m?.type}):`, (err as Error)?.message?.slice(0, 200));
+          } else {
+            failedOnce = true;
+            console.error("whatsapp webhook: could not save a message:", err);
+          }
         }
       }
       // sent / delivered / read → nothing to do, and no database wake.

@@ -21,10 +21,10 @@ export async function GET(request: NextRequest) {
       where: { direction: "out", sentBy: "system", createdAt: { gte: since } },
       _count: { _all: true },
     });
-    const week: Record<string, number> = { queued: 0, sent: 0, failed: 0, skipped: 0 };
+    const week: Record<string, number> = { queued: 0, sent: 0, failed: 0, unknown: 0, skipped: 0 };
     for (const g of groups) week[g.status] = g._count._all;
     const lastFailed = await db.waMessage.findMany({
-      where: { direction: "out", status: "failed", createdAt: { gte: since } },
+      where: { direction: "out", status: { in: ["failed", "unknown"] }, createdAt: { gte: since } },
       orderBy: { createdAt: "desc" },
       take: 5,
       select: { templateName: true, error: true, createdAt: true, payload: true },

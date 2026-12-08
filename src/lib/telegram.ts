@@ -30,7 +30,7 @@ export function telegramConfigured(): boolean {
  * contain _ * [ ` which Telegram rejects as bad markdown. Plain text always
  * delivers — the Python connector learned the same lesson.
  */
-export async function sendTelegram(text: string): Promise<boolean> {
+export async function sendTelegram(text: string, timeoutMs = 8000): Promise<boolean> {
   if (!BOT_TOKEN || !CHAT_ID) {
     console.warn("[Telegram] skipped: TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set");
     return false;
@@ -49,7 +49,7 @@ export async function sendTelegram(text: string): Promise<boolean> {
       }),
       // Netlify functions have a hard timeout; don't let Telegram hold a
       // checkout response hostage if their API is slow.
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
       console.error(`[Telegram] HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);

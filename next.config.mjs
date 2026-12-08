@@ -18,6 +18,7 @@ const NOINDEX_PATHS = [
   "/finance",
   "/analytics",
   "/split",
+  "/inbox",
 ];
 
 const nextConfig = {

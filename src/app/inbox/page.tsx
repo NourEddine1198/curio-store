@@ -39,6 +39,8 @@ interface Msg {
   templateName?: string | null;
   sentBy: string | null;
   createdAt: string;
+  /** when a send started (a delivery update may sit queued for hours first) */
+  claimedAt?: string | null;
 }
 interface OrderRow {
   orderNumber: number;
@@ -129,7 +131,7 @@ export default function InboxPage() {
         cache: "no-store",
       });
       if (res.status === 401) {
-        window.localStorage.removeItem(ADMIN_KEY_STORAGE);
+        window.sessionStorage.removeItem(ADMIN_KEY_STORAGE);
         setAdminKey("");
         setLoginError(true);
         throw new Error("unauthorized");
@@ -170,8 +172,15 @@ export default function InboxPage() {
         const j: Thread & { unread: number } = await res.json();
         setThread(j);
         if (j.unread > 0) {
-          await api(`/api/inbox/conversations/${phone}/read`, { method: "POST" });
-          setConvs((cs) => cs?.map((c) => (c.phone === phone ? { ...c, unread: 0 } : c)) ?? cs);
+          // Only what this page actually shows counts as read.
+          const newest = j.messages.length ? j.messages[j.messages.length - 1].createdAt : null;
+          const r = await api(`/api/inbox/conversations/${phone}/read`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ seenUpTo: newest }),
+          });
+          const left = r.ok ? ((await r.json().catch(() => ({}))) as { unread?: number }).unread ?? 0 : j.unread;
+          setConvs((cs) => cs?.map((c) => (c.phone === phone ? { ...c, unread: left } : c)) ?? cs);
         }
       } catch (e) {
         if ((e as Error).message !== "unauthorized") setError("Could not open the conversation. " + (e as Error).message);
@@ -184,7 +193,7 @@ export default function InboxPage() {
 
   // login
   useEffect(() => {
-    const saved = window.localStorage.getItem(ADMIN_KEY_STORAGE);
+    const saved = window.sessionStorage.getItem(ADMIN_KEY_STORAGE);
     if (saved) setAdminKey(saved);
   }, []);
   useEffect(() => {
@@ -250,12 +259,12 @@ export default function InboxPage() {
 
   function tryLogin() {
     if (!keyInput.trim()) return;
-    window.localStorage.setItem(ADMIN_KEY_STORAGE, keyInput.trim());
+    window.sessionStorage.setItem(ADMIN_KEY_STORAGE, keyInput.trim());
     setLoginError(false);
     setAdminKey(keyInput.trim());
   }
   function logout() {
-    window.localStorage.removeItem(ADMIN_KEY_STORAGE);
+    window.sessionStorage.removeItem(ADMIN_KEY_STORAGE);
     setAdminKey("");
     setConvs(null);
     setThread(null);
@@ -280,12 +289,22 @@ export default function InboxPage() {
       } else if (j.error === "window_closed") {
         setSendError(j.message);
         await loadThread(openPhone, true);
+      } else if (j.uncertain || (res.status >= 500 && j.ok === undefined && !j.error)) {
+        // WhatsApp (or the server) did not answer in time: it MAY have gone
+        // out. The draft is kept, but sending it again could send it twice.
+        setSendError(
+          "Unclear if it was sent: WhatsApp did not answer in time. It may already be on the customer's phone, so sending again could send it twice."
+        );
+        await loadThread(openPhone, true);
       } else {
         setSendError(`Not sent: ${j.error || `HTTP ${res.status}`}`);
         await loadThread(openPhone, true);
       }
     } catch (e) {
-      if ((e as Error).message !== "unauthorized") setSendError("Not sent: " + (e as Error).message);
+      // The request itself broke on the way: we can't know if it went out.
+      if ((e as Error).message !== "unauthorized") {
+        setSendError("Unclear if it was sent (" + (e as Error).message + "). Reload the conversation before trying again.");
+      }
     } finally {
       setSending(false);
     }
@@ -344,7 +363,7 @@ export default function InboxPage() {
         </div>
       </header>
 
-      {showStatus && status && <StatusPanel s={status} />}
+      {showStatus && status && <StatusPanel s={status} api={api} onSent={() => { loadList(); loadStatus(); }} />}
       {error && <div className="ib-err ib-mx">{error}</div>}
 
       <div className={`ib-main ${openPhone ? "ib-has-thread" : ""}`}>
@@ -472,10 +491,36 @@ export default function InboxPage() {
   );
 }
 
-function StatusPanel({ s }: { s: Status }) {
+const SAMPLE_LABEL: Record<string, string> = {
+  picked_up: "picked up",
+  out_for_delivery: "out for delivery",
+  ready_for_pickup: "ready at the office",
+  problem: "problem",
+  delivered: "delivered",
+};
+
+function StatusPanel({ s, api, onSent }: { s: Status; api: (path: string, init?: RequestInit) => Promise<Response>; onSent: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ error?: string; results?: { kind: string; ok: boolean; error?: string }[] } | null>(null);
   const flag = (ok: boolean, label: string) => (
     <span className={ok ? "ib-good" : "ib-bad"}>{ok ? "✓" : "✗"} {label}</span>
   );
+  async function sendSamples() {
+    if (busy) return;
+    if (!window.confirm("Send one of each of the 5 delivery updates to the TEST phone?")) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await api("/api/inbox/samples", { method: "POST" });
+      const j = await res.json().catch(() => ({}));
+      setResult(res.ok ? { results: j.results } : { error: j.error || `HTTP ${res.status}` });
+      onSent();
+    } catch (e) {
+      if ((e as Error).message !== "unauthorized") setResult({ error: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="ib-card ib-status">
       <div className="ib-status-row">
@@ -496,6 +541,7 @@ function StatusPanel({ s }: { s: Status }) {
         <b>Last 7 days:</b>
         <span>{s.week.sent ?? 0} sent</span>
         <span className={s.week.failed ? "ib-bad" : ""}>{s.week.failed ?? 0} failed</span>
+        {(s.week.unknown ?? 0) > 0 && <span className="ib-s-unknown">{s.week.unknown} unclear</span>}
         <span>{s.week.skipped ?? 0} skipped</span>
         <span>{s.week.queued ?? 0} waiting</span>
         <span className="ib-muted">Last customer message: {s.lastInboundAt ? fmtTime(s.lastInboundAt) : "never"}</span>
@@ -509,16 +555,43 @@ function StatusPanel({ s }: { s: Status }) {
           ))}
         </div>
       )}
+      <div className="ib-samples">
+        <button className="ib-btn ib-sm" disabled={busy || !s.config.whatsappKeys || !s.config.testPhone} onClick={sendSamples}>
+          {busy ? "Sending…" : "Send all 5 sample updates to the test phone"}
+        </button>
+        <span className="ib-muted">Checks every message&apos;s words, driver line and map pin before customers get them. Test phone only.</span>
+        {result?.error && <div className="ib-err">{result.error}</div>}
+        {result?.results && (
+          <ul>
+            {result.results.map((r) => (
+              <li key={r.kind} className={r.ok ? "ib-good" : "ib-bad"}>
+                {r.ok ? "✓" : "✗"} {SAMPLE_LABEL[r.kind] ?? r.kind}
+                {r.ok ? "" : `: ${r.error}`}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
+}
+
+/** An outgoing message's state in plain words. A send stuck for over 2 minutes is as unclear as a timeout. */
+function sendState(m: Msg): { cls: string; label: string } {
+  const started = new Date(m.claimedAt ?? m.createdAt).getTime();
+  if (m.status === "unknown" || (m.status === "sending" && Date.now() - started > 120_000)) {
+    return { cls: "unknown", label: "unclear if sent (do not resend blindly)" };
+  }
+  return { cls: m.status, label: m.status };
 }
 
 function Bubble({ m, adminKey }: { m: Msg; adminKey: string }) {
   const out = m.direction === "out";
   const isTemplate = m.type === "template";
+  const st = sendState(m);
   return (
     <div className={`ib-bub-wrap ${out ? "out" : "in"}`}>
-      <div className={`ib-bub ${out ? "out" : "in"} ${isTemplate ? "tpl" : ""} ${m.status === "failed" ? "failed" : ""}`}>
+      <div className={`ib-bub ${out ? "out" : "in"} ${isTemplate ? "tpl" : ""} ${st.cls === "failed" ? "failed" : ""} ${out && st.cls === "unknown" ? "unclear" : ""}`}>
         {isTemplate && <div className="ib-bub-tag">{KIND_LABEL[m.templateName || ""] || m.templateName}</div>}
         {m.mediaId && <Media id={m.mediaId} type={m.type} mime={m.mimeType ?? null} adminKey={adminKey} />}
         {m.body && <div className="ib-bub-text" dir="auto">{m.body}</div>}
@@ -526,7 +599,7 @@ function Bubble({ m, adminKey }: { m: Msg; adminKey: string }) {
         <div className="ib-bub-meta">
           {fmtTime(m.createdAt)}
           {out && m.sentBy && m.sentBy !== "system" ? ` · ${m.sentBy}` : ""}
-          {out && <span className={`ib-s ib-s-${m.status}`}> · {m.status}</span>}
+          {out && <span className={`ib-s ib-s-${st.cls}`}> · {st.label}</span>}
         </div>
         {m.error && m.status !== "sent" && <div className="ib-bub-err">{m.error}</div>}
       </div>
@@ -549,8 +622,12 @@ function Media({ id, type, mime, adminKey }: { id: string; type: string; mime: s
         const j = await res.json().catch(() => ({}));
         throw new Error(j.error || `HTTP ${res.status}`);
       }
-      const blob = await res.blob();
-      setUrl(URL.createObjectURL(blob));
+      // A customer's file only ever opens as a picture, sound, video or PDF:
+      // anything else becomes a plain download, never a page on our address.
+      const raw = await res.blob();
+      const t = (raw.type || "").split(";")[0].toLowerCase();
+      const safe = /^(image\/(jpeg|png|webp)|audio\/[\w.+-]+|video\/(mp4|3gpp)|application\/pdf)$/.test(t) ? t : "application/octet-stream";
+      setUrl(URL.createObjectURL(new Blob([raw], { type: safe })));
       setState("idle");
     } catch (e) {
       setErr((e as Error).message);
@@ -653,6 +730,10 @@ function Style() {
       .ib-bub{max-width:78%;border:2px solid #141414;border-radius:12px;padding:7px 10px;background:#fff;}
       .ib-bub.out{background:#fff4d1;} .ib-bub.tpl{background:#eef5ff;border-style:dashed;}
       .ib-bub.failed{border-color:#E5443A;}
+      .ib-bub.unclear{border-color:#d99a00;border-style:dashed;}
+      .ib-s-unknown{color:#b07d00;font-weight:800;}
+      .ib-samples{border-top:1px solid #eee7d7;padding-top:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+      .ib-samples ul{margin:4px 0 0;padding-left:18px;font-size:12px;width:100%;}
       .ib-bub-tag{font-size:11px;font-weight:800;color:#3b5b8c;margin-bottom:3px;}
       .ib-bub-text{white-space:pre-wrap;word-wrap:break-word;line-height:1.45;}
       .ib-bub-meta{font-size:10.5px;color:#6b6b6b;margin-top:3px;text-align:right;}
