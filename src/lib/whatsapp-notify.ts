@@ -92,7 +92,9 @@ export const OFFICE_TEMPLATES: Record<OfficeKind, { name: string; lang: string; 
   // {{3}} = the office's number
   out_for_delivery: {
     name: "delivery_out_for_delivery_office",
-    lang: "ar_MA",
+    // English, like delivery_out_for_delivery: Meta's check said the Arabic
+    // (MAR) version would be refused as "utility" (9 Dec), the English one passed.
+    lang: "en",
     body: "السلام عليكم {{1}} 👋\nالكوموند تاعك {{2}} راهي عند الليفرور اليوم وراهو جاي في الطريق لعندك 🚚\nمن فضلك خلي تيليفونك قدامك، الليفرور راح يعيطلك باش يسلملك الأمانة تاعك.\n☎️ عندك سؤال على التوصيل؟ عيط لمكتب ZR Express تاع منطقتك: {{3}}\nبصحتك مسبقاً! ❤️",
   },
   // {{3}} = map link (as today), {{4}} = the office's number

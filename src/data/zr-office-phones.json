@@ -1,5 +1,5 @@
 {
- "_about": "Phone number of each ZR Express office (hub), for the WhatsApp delivery updates. Built 9 Dec 2026 from ZR's own office list (POST /hubs/search, 106 offices) cross-checked one by one against the offices' public Google Maps listings. The store only ever sends a number whose row has use=true AND a phone, and only to a customer whose order is in the same wilaya as the office. sure = the same number is on the public listing of that office (or a ZR number for the same wilaya, noted in source). probably = ZR's list only: to switch one on, call it, then fill phone with the number that answered as ZR and set use=true. no = the public listing contradicts ZR: never used.",
+ "_about": "Phone number of each ZR Express office (hub), for the WhatsApp delivery updates. Built 9 Dec 2026 from ZR's own office list (POST /hubs/search, 106 offices) cross-checked one by one against the offices' public Google Maps listings. The store only ever sends a number whose row has use=true AND a phone, and only to a customer whose order is in the same wilaya as the office. sure = the same number is on the public listing of that office (or a ZR number for the same wilaya, noted in source). probably = ZR's list only. no = the public listing shows a different number. Nounouti decided on 9 Dec to trust ZR's list where nothing confirms it: probably and no rows use ZR's main number (number1); a regional or sorting-centre line is fine. To change one office: edit its phone, or set use=false to send the old message there.",
  "builtAt": "2026-12-09",
  "offices": [
   {
@@ -37,14 +37,14 @@
    "wilaya": "02",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770186232",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770186232",
     "0770994675"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "02b9859e-17be-452a-9158-acdddddea798",
@@ -52,14 +52,14 @@
    "wilaya": "02",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770994634",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770994634",
     "0770186232"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "b7d3850a-b400-4554-8e21-68731bb750e2",
@@ -67,14 +67,14 @@
    "wilaya": "03",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0674403881",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0674403881",
     "0770735683"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "200d809f-a4cf-4849-beaa-479121f6a638",
@@ -82,13 +82,13 @@
    "wilaya": "03",
    "type": "sorting-center",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770386247",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770386247"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "affdadd3-0cbb-4875-8489-d0bf5f6f5efc",
@@ -126,14 +126,14 @@
    "wilaya": "05",
    "type": "hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770113788",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770113788",
     "0770503770"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "dede6622-90f4-4b25-b27b-54ad88d4af97",
@@ -171,14 +171,14 @@
    "wilaya": "06",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770104684",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770104684",
     "0770603402"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "8293a00e-dcc4-43c4-ba83-517b007b1667",
@@ -186,14 +186,14 @@
    "wilaya": "06",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0698861234",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0698861234",
     "0770056769"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "881cfc2d-f4b2-484f-a999-d6552eb2967c",
@@ -216,14 +216,14 @@
    "wilaya": "07",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0771108793",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0771108793",
     "0671996654"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "9c795633-dfe2-4f46-af02-c5a79fefb55d",
@@ -231,14 +231,14 @@
    "wilaya": "07",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0771108793",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0771108793",
     "0671996654"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "ad2ca91e-cf67-44d3-a240-cebc19bc7c69",
@@ -246,13 +246,13 @@
    "wilaya": "08",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0673892326",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0673892326"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "e975de4b-55a9-4f46-8a0b-3f44f9cc606a",
@@ -436,14 +436,14 @@
    "wilaya": "14",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0663971431",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0663971431",
     "0770797231"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "35bbaf96-3ea6-48e9-84c6-e00e0f20f807",
@@ -451,13 +451,13 @@
    "wilaya": "14",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0662361611",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0662361611"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "4f029485-1bae-4495-a253-2e6ffbce1782",
@@ -568,14 +568,14 @@
    "wilaya": "16",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0560270437",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0560270437",
     "0560270448"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "6fcf546e-6e1e-4aee-8dd0-349bbf7ac6e6",
@@ -583,13 +583,13 @@
    "wilaya": "16",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0660565382",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0660565382"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "2429e83e-a56d-4069-9205-fc70fec84725",
@@ -597,13 +597,13 @@
    "wilaya": "16",
    "type": "sorting-center",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770085300",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770085300"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "614e28bd-76e6-4947-9682-5065bc032726",
@@ -611,13 +611,13 @@
    "wilaya": "16",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770183844",
    "confidence": "no",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770183844"
    ],
-   "source": "ZR says 0770183844, the public listing at the office says 0770183869"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR says 0770183844, the public listing at the office says 0770183869"
   },
   {
    "hubId": "c329abc9-9492-48d0-916f-80cc111eea56",
@@ -625,14 +625,14 @@
    "wilaya": "16",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770934922",
    "confidence": "no",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770934922",
     "0776062654"
    ],
-   "source": "ZR says 0776062654, the public listing at the office says 0776063154"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR says 0776062654, the public listing at the office says 0776063154"
   },
   {
    "hubId": "65adf95c-e1a3-4c1e-a85d-f9f4c6dc6cf3",
@@ -655,13 +655,13 @@
    "wilaya": "18",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0657254490",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0657254490"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "376ea7e4-a89c-4ebb-96d4-0e0720244b4a",
@@ -669,14 +669,14 @@
    "wilaya": "18",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770367618",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770367618",
     "0670423204"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "1c4565c6-d090-4cc9-bbc7-6d775562e3ee",
@@ -699,14 +699,14 @@
    "wilaya": "19",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770788097",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770788097",
     "0770339975"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "93c9592d-9832-40b0-904e-b2a878b666e7",
@@ -714,14 +714,14 @@
    "wilaya": "19",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770788097",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770788097",
     "0550273466"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "dfdd69b1-9209-4c22-a451-0fcfa12afade",
@@ -759,13 +759,13 @@
    "wilaya": "21",
    "type": "sorting-center",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0670286011",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0670286011"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "12757299-dbd9-43f5-99a6-cabf1dde0f98",
@@ -773,13 +773,13 @@
    "wilaya": "21",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0659060889",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0659060889"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "9b155e4c-11e5-4709-9f37-f0a2219426a2",
@@ -787,14 +787,14 @@
    "wilaya": "22",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0556435852",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0556435852",
     "0556375487"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "ffffad6e-4a31-4e05-84da-b16ad26c64b5",
@@ -802,14 +802,14 @@
    "wilaya": "22",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0550960164",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0550960164",
     "0550960148"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "41a035e6-182c-425d-b18d-3b292cdb4f19",
@@ -832,14 +832,14 @@
    "wilaya": "23",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770350790",
    "confidence": "no",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770350790",
     "0796369689"
    ],
-   "source": "ZR lists 0796369689 (the Annaba office number, public on the Annaba listing) for El Bouni, but the public listing AT El Bouni shows 0797405733: contradicted, not used"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR lists 0796369689 (the Annaba office number, public on the Annaba listing) for El Bouni, but the public listing AT El Bouni shows 0797405733: contradicted, not used"
   },
   {
    "hubId": "381ec9c7-b9b3-40ca-aed2-3faf72e66a02",
@@ -847,14 +847,14 @@
    "wilaya": "23",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770350790",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770350790",
     "0655455784"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "2f6c55b5-c104-43cf-a334-230a5f798ab1",
@@ -862,14 +862,14 @@
    "wilaya": "24",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0791482266",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0791482266",
     "0791616769"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "8b83e69b-623c-476c-b554-9c46576c0e90",
@@ -966,14 +966,14 @@
    "wilaya": "26",
    "type": "hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0563574076",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0563574076",
     "0563561449"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "e98af19c-ba0f-4bbe-9b89-71ae829ec898",
@@ -1026,14 +1026,14 @@
    "wilaya": "29",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0555266640",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0555266640",
     "0772032302"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "0902076b-b768-4195-8cb4-dec46be70237",
@@ -1083,13 +1083,13 @@
    "wilaya": "31",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770601317",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770601317"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "23645333-674f-4b9f-b833-3bc1f21345e0",
@@ -1097,14 +1097,14 @@
    "wilaya": "31",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770395200",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770395200",
     "0770184290"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "a6e91702-f9dc-45a6-a76d-45df5b87b0f4",
@@ -1112,14 +1112,14 @@
    "wilaya": "31",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770395200",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770395200",
     "0770606524"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "f1b3479a-156c-4d36-bd4a-c29dda99e26b",
@@ -1127,14 +1127,14 @@
    "wilaya": "32",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770229632",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770229632",
     "0773038176"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "114593cd-a1d9-4855-a73a-c0dbe400d1c7",
@@ -1157,14 +1157,14 @@
    "wilaya": "35",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0775067289",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0775067289",
     "0553161789"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "e3ed5c0e-2979-4974-adce-c5d9b4680704",
@@ -1172,14 +1172,14 @@
    "wilaya": "35",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0773749899",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0773749899",
     "0783395668"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "77c20585-fc73-44f7-91bc-11f11e4a3689",
@@ -1187,14 +1187,14 @@
    "wilaya": "35",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0551904529",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0551904529",
     "0775184998"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "4036dfe9-e7ae-45c7-998a-3ad1f3590198",
@@ -1202,14 +1202,14 @@
    "wilaya": "35",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0773749899",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0773749899",
     "0783395668"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "039daf35-c258-4ca3-9685-b769b6eb32d7",
@@ -1322,13 +1322,13 @@
    "wilaya": "42",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770316143",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770316143"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "f063811e-0c82-4d83-880e-d871c913d094",
@@ -1366,14 +1366,14 @@
    "wilaya": "45",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0699296040",
    "confidence": "no",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0699296040",
     "0659269347"
    ],
-   "source": "the public listing at the office (Mécheria) shows 0770033923, ZR shows other numbers"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: the public listing at the office (Mécheria) shows 0770033923, ZR shows other numbers"
   },
   {
    "hubId": "4c9e6fe9-8894-4bf6-8470-a2f572294bd4",
@@ -1396,14 +1396,14 @@
    "wilaya": "47",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770505018",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770505018",
     "0774728101"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "d3f40abe-b020-4781-aab2-41a52eb01cc7",
@@ -1426,13 +1426,13 @@
    "wilaya": "49",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0658504936",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0658504936"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "7d6e7a8c-c5b0-4495-8271-fcf24efd3d7d",
@@ -1455,13 +1455,13 @@
    "wilaya": "52",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0662566702",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0662566702"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "9e9f8b08-b795-447d-90e8-274932a8249f",
@@ -1469,13 +1469,13 @@
    "wilaya": "53",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0770994803",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770994803"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "03f347ec-466e-4421-943b-418b92aa121f",
@@ -1483,13 +1483,13 @@
    "wilaya": "54",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0770994606",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0770994606"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "f1d6e8c1-b444-4ef7-ad10-3332d57d6be8",
@@ -1497,14 +1497,14 @@
    "wilaya": "55",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0795815886",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0795815886",
     "0660977085"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "15ec1f9a-1cef-428a-b028-5e1a7e1685a6",
@@ -1512,13 +1512,13 @@
    "wilaya": "57",
    "type": "sorting-center-hub",
    "pickupPoint": false,
-   "phone": null,
+   "phone": "0783070809",
    "confidence": "probably",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0783070809"
    ],
-   "source": "ZR office list only (no public listing with a phone to compare)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR office list only (no public listing with a phone to compare)"
   },
   {
    "hubId": "9c3871c5-8f07-4a07-976d-44ebe70717ab",
@@ -1541,14 +1541,14 @@
    "wilaya": "04",
    "type": "hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0698631234",
    "confidence": "no",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0698631234",
     "0660737474"
    ],
-   "source": "ZR says 0660737474, the public listing at the office says 0660737478 (one digit apart)"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: ZR says 0660737474, the public listing at the office says 0660737478 (one digit apart)"
   },
   {
    "hubId": "da659108-041c-409e-abb9-ef145cca86a1",
@@ -1556,14 +1556,14 @@
    "wilaya": "04",
    "type": "sorting-center-hub",
    "pickupPoint": true,
-   "phone": null,
+   "phone": "0698631234",
    "confidence": "no",
-   "use": false,
+   "use": true,
    "zrNumbers": [
     "0698631234",
     "0672961016"
    ],
-   "source": "the public listing at the office shows 0770548846, which ZR does not list"
+   "source": "used on Nounouti's decision (9 Dec): ZR's main number for this office (it may be a regional or sorting-centre line, which is fine) · before: the public listing at the office shows 0770548846, which ZR does not list"
   }
  ]
 }
