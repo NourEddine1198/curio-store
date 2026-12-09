@@ -614,6 +614,7 @@ export const zrexpressCarrier: Carrier = {
         atDestinationOffice: atDestinationOffice(p),
         customerPhone: p.customer?.phone?.number1 ?? null,
         destinationHubId: p.deliveryAddress?.hubId ?? null,
+        currentHubId: p.lastLocationHubId ?? null,
       };
     }
     return { ok: r.ok, error: r.error, info };

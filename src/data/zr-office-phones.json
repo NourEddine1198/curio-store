@@ -1,0 +1,1569 @@
+{
+ "_about": "Phone number of each ZR Express office (hub), for the WhatsApp delivery updates. Built 9 Dec 2026 from ZR's own office list (POST /hubs/search, 106 offices) cross-checked one by one against the offices' public Google Maps listings. The store only ever sends a number whose row has use=true AND a phone, and only to a customer whose order is in the same wilaya as the office. sure = the same number is on the public listing of that office (or a ZR number for the same wilaya, noted in source). probably = ZR's list only: to switch one on, call it, then fill phone with the number that answered as ZR and set use=true. no = the public listing contradicts ZR: never used.",
+ "builtAt": "2026-12-09",
+ "offices": [
+  {
+   "hubId": "ee77ffe4-19bf-4e34-9435-01a4b7670b7a",
+   "name": "Hub Adrar 01 مكتب أدرار",
+   "wilaya": "01",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0661110053",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0661110053"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "a53e622e-f201-4ea9-a443-b2c1682fadc3",
+   "name": "hub Ténès 02 مكتب تـنـس",
+   "wilaya": "02",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770993572",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770993572",
+    "0770994562"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "46a61165-5378-484d-a0c9-f5c1df785df9",
+   "name": "Hub Chlef 02 مكتب الشلف",
+   "wilaya": "02",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770186232",
+    "0770994675"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "02b9859e-17be-452a-9158-acdddddea798",
+   "name": "TRI Chlef 02 مركز فرز الشلف",
+   "wilaya": "02",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770994634",
+    "0770186232"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "b7d3850a-b400-4554-8e21-68731bb750e2",
+   "name": "Hub Laghouat 03 مكتب الأغواط",
+   "wilaya": "03",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0674403881",
+    "0770735683"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "200d809f-a4cf-4849-beaa-479121f6a638",
+   "name": "Transit LAGHOUAT 03 مركزالعبور الأغواط",
+   "wilaya": "03",
+   "type": "sorting-center",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770386247"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "affdadd3-0cbb-4875-8489-d0bf5f6f5efc",
+   "name": "Hub Ain Touta 05 مكتب عين توتة",
+   "wilaya": "05",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770060084",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770060084",
+    "0770060093"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "c88f88ed-a846-47ac-b0a1-52857081a846",
+   "name": "Hub Batna 05 مكتب باتنة",
+   "wilaya": "05",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770555245",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0659781234",
+    "0770555245"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "b67d773d-2e79-4243-97b5-3ee5243638d7",
+   "name": "HUB BARIKA 05 مكتب بريكة",
+   "wilaya": "05",
+   "type": "hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770113788",
+    "0770503770"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "dede6622-90f4-4b25-b27b-54ad88d4af97",
+   "name": "Hub Akbou 06 مكتب أقبو",
+   "wilaya": "06",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770104684",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770104684",
+    "0770104578"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "9ef3d718-b907-45e8-bb39-63a446985824",
+   "name": "Hub Souk El Ténine مكتب سوق التنين 06",
+   "wilaya": "06",
+   "type": "stopdesk",
+   "pickupPoint": true,
+   "phone": "0778353691",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0551809700",
+    "0778353691"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "fff06f30-bcb1-43f5-86a4-7138b90574e0",
+   "name": "Hub Bejaia 06 مكتب بجاية",
+   "wilaya": "06",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770104684",
+    "0770603402"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "8293a00e-dcc4-43c4-ba83-517b007b1667",
+   "name": "Tri Bejaia 06 مركز فرز بجاية",
+   "wilaya": "06",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0698861234",
+    "0770056769"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "881cfc2d-f4b2-484f-a999-d6552eb2967c",
+   "name": "Hub Tolga 07 مكتب طولڨة",
+   "wilaya": "07",
+   "type": "stopdesk",
+   "pickupPoint": true,
+   "phone": "0550351075",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0550351064",
+    "0550351075"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "658c43cb-5246-4c47-92c1-f37d88eece72",
+   "name": "Hub Biskra 07 مكتب بسكرة",
+   "wilaya": "07",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0771108793",
+    "0671996654"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "9c795633-dfe2-4f46-af02-c5a79fefb55d",
+   "name": "Tri Biskra 07 مركز فرز بسكرة",
+   "wilaya": "07",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0771108793",
+    "0671996654"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "ad2ca91e-cf67-44d3-a240-cebc19bc7c69",
+   "name": "Hub Béchar 08 مكتب بشار",
+   "wilaya": "08",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0673892326"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "e975de4b-55a9-4f46-8a0b-3f44f9cc606a",
+   "name": "Hub Blida 09 مكتب البليدة",
+   "wilaya": "09",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770772111",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0656935847"
+   ],
+   "source": "ZR office list + Google Maps · the public ZR listing AT this office (within 30 m) shows 0770772111, a number ZR lists for its Blida sorting centre (Tri Blida); ZR's own number for this office (0656935847) is unconfirmed, so it is not used"
+  },
+  {
+   "hubId": "462a084c-7117-48cd-a6e5-9b5e0742a047",
+   "name": "Hub Bougara 09 مكتب بوقرة",
+   "wilaya": "09",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770772111",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0771928094"
+   ],
+   "source": "ZR office list + Google Maps · the public ZR listing AT this office (within 30 m) shows 0770772111, a number ZR lists for its Blida sorting centre (Tri Blida); ZR's own number for this office (0771928094) is unconfirmed, so it is not used"
+  },
+  {
+   "hubId": "60b40b18-380b-46dd-9d80-5975bab545b2",
+   "name": "Hub Mouzaia 09 مكتب موزاية",
+   "wilaya": "09",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770772111",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0774531922"
+   ],
+   "source": "ZR office list + Google Maps · the public ZR listing AT this office (within 30 m) shows 0770772111, a number ZR lists for its Blida sorting centre (Tri Blida); ZR's own number for this office (0774531922) is unconfirmed, so it is not used"
+  },
+  {
+   "hubId": "c6f7b6ea-9d8a-4985-af1c-f5849ace5d1f",
+   "name": "Tri Blida 09 مركز فرز البليدة",
+   "wilaya": "09",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": "0770772111",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0562294214",
+    "0770772111"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "bed0e06d-d4af-4fa4-809e-0bc8d0ff9213",
+   "name": "Hub Bouira 10 مكتب البويرة",
+   "wilaya": "10",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770381812",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0550372615",
+    "0770381812"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "917eddd0-81b7-469d-a2ab-e10517020793",
+   "name": "Hub Lakhdaria مكتب الأخضرية 10",
+   "wilaya": "10",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770381812",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0550372615",
+    "0770381812"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "bb45139d-1544-4316-bef9-46ea8a3ecf84",
+   "name": "Hub Tamanrasset 11 مكتب تامنراست",
+   "wilaya": "11",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770994257",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770994257",
+    "0770994606"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "9d812d89-6758-48f4-8160-ed33703a29e4",
+   "name": "Hub Tebessa 12 مكتب تبسة",
+   "wilaya": "12",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0659430681",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0659430681",
+    "0775647514"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "206a50c4-5dc3-4c72-86dd-c5380b543351",
+   "name": "Hub Maghnia 13 مكتب مغنية",
+   "wilaya": "13",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0661752246",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0672942073",
+    "0661752246"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "dfbbf71d-03c0-4866-8cf6-d987fdb2662f",
+   "name": "Hub Remchi 13 مكتب الرمشي",
+   "wilaya": "13",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0661492944",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0674743197",
+    "0661492944"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "939ef30d-fd39-4f07-a0ba-822842df6ff0",
+   "name": "Hub Tlemcen 13 مكتب تلمسان",
+   "wilaya": "13",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770396954",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0660884156",
+    "0770396954"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "d17c6a44-c53c-4c2e-a489-219b1212aecd",
+   "name": "Tri Tlemcen 13 مركز فرز تلمسان",
+   "wilaya": "13",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": "0770396954",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770396954"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "7a6de770-a039-43ff-9180-e1668a0ab61e",
+   "name": "Hub Tiaret 14 مكتب تيارت",
+   "wilaya": "14",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0663971431",
+    "0770797231"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "35bbaf96-3ea6-48e9-84c6-e00e0f20f807",
+   "name": "Tri Tiaret 14 مركز فرز تيارت",
+   "wilaya": "14",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0662361611"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "4f029485-1bae-4495-a253-2e6ffbce1782",
+   "name": "Hub Draa Ben Khedda 15 مكتب ذراع بن خدة",
+   "wilaya": "15",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770599901",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770931208",
+    "0770599901"
+   ],
+   "source": "ZR office list + Google Maps · shared with the Tizi Ouzou office (public Tizi Ouzou listing)"
+  },
+  {
+   "hubId": "95f33f6b-d322-4d2f-a144-bec29c3ed4f7",
+   "name": "Hub Tizi Ouzou 15 مكتب تيزي وزو",
+   "wilaya": "15",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770599901",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770599901",
+    "0770180602"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "774f0116-43a5-4dc5-a878-11b8b4eb1380",
+   "name": "Hub Birkhadem 16 مكتب بئرخادم",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770601836",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770601836",
+    "0770780610"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "21759bf4-d11f-454c-8268-cac4b6cf85fd",
+   "name": "HUB CHERAGA مكتب شراقة 16",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": false,
+   "phone": "0770386357",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770386357",
+    "0770386205"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "f5e07fa1-fd59-421d-a17d-f3d5d1c029ff",
+   "name": "Hub Lidou 16 مكتب برج الكيفان",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770363902",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770363902"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "875f1a17-0e90-4fb0-b88c-a2c88f99151b",
+   "name": "Hub Ouled Fayet 16 مكتب أولاد فايت",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770072703",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770072703"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "88c60774-4f10-46f1-8615-2992d4d8b1f0",
+   "name": "Hub Reghaia 16 مكتب رغاية",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0799575715",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770197298",
+    "0799575715"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "26163ed5-cfcc-4c89-8171-af6f332f9355",
+   "name": "Hub El Jomhoria 16 مكتب الجمهورية",
+   "wilaya": "16",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0560270437",
+    "0560270448"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "6fcf546e-6e1e-4aee-8dd0-349bbf7ac6e6",
+   "name": "Hub Kouba 16 مكتب القبة",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0660565382"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "2429e83e-a56d-4069-9205-fc70fec84725",
+   "name": "Tri Souakria 16 مركز فرز سواكرية",
+   "wilaya": "16",
+   "type": "sorting-center",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770085300"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "614e28bd-76e6-4947-9682-5065bc032726",
+   "name": "Hub Baraki 16 مكتب براقي",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "no",
+   "use": false,
+   "zrNumbers": [
+    "0770183844"
+   ],
+   "source": "ZR says 0770183844, the public listing at the office says 0770183869"
+  },
+  {
+   "hubId": "c329abc9-9492-48d0-916f-80cc111eea56",
+   "name": "Hub Birtouta 16 مكتب بئرتوتة",
+   "wilaya": "16",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "no",
+   "use": false,
+   "zrNumbers": [
+    "0770934922",
+    "0776062654"
+   ],
+   "source": "ZR says 0776062654, the public listing at the office says 0776063154"
+  },
+  {
+   "hubId": "65adf95c-e1a3-4c1e-a85d-f9f4c6dc6cf3",
+   "name": "Hub Djelfa 17 مكتب الجلفة",
+   "wilaya": "17",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770451600",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0657700176",
+    "0770451600"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "b7b663f5-2098-488a-80c4-de62a3241cd3",
+   "name": "Hub Jijel 18 مكتب جيجل",
+   "wilaya": "18",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0657254490"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "376ea7e4-a89c-4ebb-96d4-0e0720244b4a",
+   "name": "Hub Taher 18 مكتب الطاهير",
+   "wilaya": "18",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770367618",
+    "0670423204"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "1c4565c6-d090-4cc9-bbc7-6d775562e3ee",
+   "name": "Hub Setif 19 مكتب سطيف",
+   "wilaya": "19",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0549664174",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770788097",
+    "0549664174"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "456252e7-2937-423f-81a9-250bf42a7c8c",
+   "name": "Hub El Eulma 19 مكتب العلمة",
+   "wilaya": "19",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770788097",
+    "0770339975"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "93c9592d-9832-40b0-904e-b2a878b666e7",
+   "name": "Tri Setif 19 مركز فرز سطيف",
+   "wilaya": "19",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770788097",
+    "0550273466"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "dfdd69b1-9209-4c22-a451-0fcfa12afade",
+   "name": "Hub Saida 20 مكتب سعيدة",
+   "wilaya": "20",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770808791",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0795271265",
+    "0770808791"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "9e16390f-f2de-43a4-afe0-7def0131647c",
+   "name": "Hub Skikda 21 مكتب سكيكدة",
+   "wilaya": "21",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0792435732",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770308809",
+    "0792435732"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "1c725d46-3114-4d0f-aa91-08bca65e336c",
+   "name": "Transit El Harrouch 21 مركزالعبور الحروش",
+   "wilaya": "21",
+   "type": "sorting-center",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0670286011"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "12757299-dbd9-43f5-99a6-cabf1dde0f98",
+   "name": "Tri Skikda 21 مركز فرز سكيكدة",
+   "wilaya": "21",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0659060889"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "9b155e4c-11e5-4709-9f37-f0a2219426a2",
+   "name": "Hub SidiBelabbes BENHAMOUDA 22 مكتب سيدي بلعباس بن حمودة",
+   "wilaya": "22",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0556435852",
+    "0556375487"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "ffffad6e-4a31-4e05-84da-b16ad26c64b5",
+   "name": "Hub SidiBelabbes la macta3 22 مكتب سيدي بلعباس المقطع",
+   "wilaya": "22",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0550960164",
+    "0550960148"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "41a035e6-182c-425d-b18d-3b292cdb4f19",
+   "name": "Hub Annaba 23 مكتب عنابة",
+   "wilaya": "23",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0796369689",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770350790",
+    "0796369689"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "ebb341ef-93c9-4dab-b9de-9504a066bbcf",
+   "name": "Hub El Bouni 23 مكتب البوني",
+   "wilaya": "23",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "no",
+   "use": false,
+   "zrNumbers": [
+    "0770350790",
+    "0796369689"
+   ],
+   "source": "ZR lists 0796369689 (the Annaba office number, public on the Annaba listing) for El Bouni, but the public listing AT El Bouni shows 0797405733: contradicted, not used"
+  },
+  {
+   "hubId": "381ec9c7-b9b3-40ca-aed2-3faf72e66a02",
+   "name": "Tri Annaba 23 مركز فرز عنابة",
+   "wilaya": "23",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770350790",
+    "0655455784"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "2f6c55b5-c104-43cf-a334-230a5f798ab1",
+   "name": "Hub Guelma 24 مكتب قالمة",
+   "wilaya": "24",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0791482266",
+    "0791616769"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "8b83e69b-623c-476c-b554-9c46576c0e90",
+   "name": "Hub Belle vue 25 مكتب المنظر الجميل",
+   "wilaya": "25",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770777159",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770777159",
+    "0770796022"
+   ],
+   "source": "ZR office list + Google Maps · Constantine-wide number"
+  },
+  {
+   "hubId": "c97cda8a-2502-4cf8-95de-eae2db668f47",
+   "name": "Hub NOUVELLE VILLE 25 مكتب المدينة الجديدة",
+   "wilaya": "25",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770777159",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770777159"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "869396d4-47bd-41be-8ee4-6eea72f1097a",
+   "name": "Hub Zouaghi 25 مكتب زواغي",
+   "wilaya": "25",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770777159",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770777159",
+    "0770545305"
+   ],
+   "source": "ZR office list + Google Maps · Constantine-wide number"
+  },
+  {
+   "hubId": "0da58310-7e5b-4825-ab4a-ae3b290894a5",
+   "name": "Hub Médéa 26 مكتب المدية",
+   "wilaya": "26",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0779460270",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0779460270",
+    "0781279619"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "df4af613-f13e-415a-9c5b-06f97025378d",
+   "name": "Hub Pole universitaire 26 مكتب القطب الجامعي",
+   "wilaya": "26",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0779460270",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0562196849",
+    "0779460270"
+   ],
+   "source": "ZR office list + Google Maps · Médéa-wide number"
+  },
+  {
+   "hubId": "56d7c4ed-8514-41a8-b2c5-eb76c226d777",
+   "name": "Tri Médéa 26 مركز فرز المدية",
+   "wilaya": "26",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": "0779460270",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0779460270",
+    "0781279619"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "0bb4fbfb-6da5-4cda-9268-5598bb510249",
+   "name": "Hub Berrouaghia 26 مكتب البرواقية",
+   "wilaya": "26",
+   "type": "hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0563574076",
+    "0563561449"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "e98af19c-ba0f-4bbe-9b89-71ae829ec898",
+   "name": "Hub Mostaganem 27 مكتب مستغانم",
+   "wilaya": "27",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0676730794",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0670269210",
+    "0676730794"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "9aa9b2ab-180a-4112-acda-752c96304ae6",
+   "name": "Hub Bou Saada 28 مكتب بوسعادة",
+   "wilaya": "28",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770297855",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770297855",
+    "0770191146"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "0c20b799-8b81-41bb-b9a3-b42e786998c7",
+   "name": "Hub M'sila 28 مكتب مسيلة",
+   "wilaya": "28",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770641663",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770641663",
+    "0770824131"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "b32f0bbd-8f42-42a8-ba91-4d328017cebe",
+   "name": "Hub Mascara 29 مكتب معسكر",
+   "wilaya": "29",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0555266640",
+    "0772032302"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "0902076b-b768-4195-8cb4-dec46be70237",
+   "name": "Hub Hassi Messaoud 30 مكتب حاسي مسعود",
+   "wilaya": "30",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770558888",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770558888"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "bae46801-7d74-407c-af40-25f47bbbfd1b",
+   "name": "Hub Ouargla 30 مكتب ورقلة",
+   "wilaya": "30",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770612103",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770612103"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "8db7730a-f481-43f8-9770-bad3b74a458b",
+   "name": "Hub Maraval 31 مكتب مارافال",
+   "wilaya": "31",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770169659",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770169659"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "7b43d667-242f-4e37-aa53-ed12fe8bdc8f",
+   "name": "Hub Canastel 31 مكتب كاناستال",
+   "wilaya": "31",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770601317"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "23645333-674f-4b9f-b833-3bc1f21345e0",
+   "name": "Hub El Morchid 31 مكتب المرشد",
+   "wilaya": "31",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770395200",
+    "0770184290"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "a6e91702-f9dc-45a6-a76d-45df5b87b0f4",
+   "name": "Tri Oran 31 مركز فرز وهران",
+   "wilaya": "31",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770395200",
+    "0770606524"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "f1b3479a-156c-4d36-bd4a-c29dda99e26b",
+   "name": "Hub El Bayadh 32 مكتب البيض",
+   "wilaya": "32",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770229632",
+    "0773038176"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "114593cd-a1d9-4855-a73a-c0dbe400d1c7",
+   "name": "Hub Bordj bouareridj 34 مكتب برج بوعريريج",
+   "wilaya": "34",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770272317",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770709166",
+    "0770272317"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "6f22bad5-93b1-4adc-8b8b-3e9ea447ae49",
+   "name": "Hub Bordj menaiel 35 مكتب برج منايل",
+   "wilaya": "35",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0775067289",
+    "0553161789"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "e3ed5c0e-2979-4974-adce-c5d9b4680704",
+   "name": "Hub Boumerdes 35 مكتب بومرداس",
+   "wilaya": "35",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0773749899",
+    "0783395668"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "77c20585-fc73-44f7-91bc-11f11e4a3689",
+   "name": "Hub DELLYS 35 مكتب دلس",
+   "wilaya": "35",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0551904529",
+    "0775184998"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "4036dfe9-e7ae-45c7-998a-3ad1f3590198",
+   "name": "Tri Boumerdes 35 مركز فرز بومرداس",
+   "wilaya": "35",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0773749899",
+    "0783395668"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "039daf35-c258-4ca3-9685-b769b6eb32d7",
+   "name": "Hub El Tarf 36 مكتب الطارف",
+   "wilaya": "36",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770612704",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0670432238",
+    "0770612704"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "944d0e5f-a21c-48d7-91cf-d6541663b504",
+   "name": "Hub Tissemsilt 38 مكتب تيسمسيلت",
+   "wilaya": "38",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770798060",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770798060",
+    "0770798051"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "77aea009-96a2-4a42-b786-01b208a20294",
+   "name": "Hub El Oued 39 مكتب الوادي",
+   "wilaya": "39",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0791699902",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0791699902",
+    "0660977078"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "cb2c04b1-c283-4c38-ae86-7d4f708d0f8f",
+   "name": "Hub Khenchela 40 مكتب خنشلة",
+   "wilaya": "40",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0560622325",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0560622325",
+    "0657794084"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "8bc58d93-d169-4a0a-a02c-650dff80ed26",
+   "name": "Hub Souk Ahras 41 مكتب سوق أهراس",
+   "wilaya": "41",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0795949808",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0792270661",
+    "0795949808"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "d0bd34a1-2d5c-4484-906a-71abc3b38180",
+   "name": "Hub Kolea 42 مكتب القليعة",
+   "wilaya": "42",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0551200459",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0551200459",
+    "0551200546"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "63681fd2-4545-4376-b2da-9c1679316b10",
+   "name": "Hub Tipaza 42 مكتب تيبازة",
+   "wilaya": "42",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": "0770420724",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770420724",
+    "0770200460"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "2cf061b2-c846-4939-b70d-6180f5c24a78",
+   "name": "Tri Tipaza 42 مركز فرز تيبازة",
+   "wilaya": "42",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770316143"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "f063811e-0c82-4d83-880e-d871c913d094",
+   "name": "Hub Mila 43 مكتب ميلة",
+   "wilaya": "43",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0657224773",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0657224773",
+    "0659525382"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "3dba88d9-0916-436f-ba0f-e22b4826bb1c",
+   "name": "Hub Ain Defla 44 مكتب عين الدفلة",
+   "wilaya": "44",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770994579",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770994268",
+    "0770994579"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "05458248-a2b8-473b-8938-6259c68b8c2e",
+   "name": "Hub Naama 45 مكتب النعامة",
+   "wilaya": "45",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "no",
+   "use": false,
+   "zrNumbers": [
+    "0699296040",
+    "0659269347"
+   ],
+   "source": "the public listing at the office (Mécheria) shows 0770033923, ZR shows other numbers"
+  },
+  {
+   "hubId": "4c9e6fe9-8894-4bf6-8470-a2f572294bd4",
+   "name": "Hub Ain Temouchent 46 مكتب عبن تموشنت",
+   "wilaya": "46",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770766682",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770766682",
+    "0770548878"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "7f004167-a914-4bc2-a94d-399d28796196",
+   "name": "Hub Ghardaia 47 مكتب غرداية",
+   "wilaya": "47",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770505018",
+    "0774728101"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "d3f40abe-b020-4781-aab2-41a52eb01cc7",
+   "name": "Hub Relizane 48 مكتب غيليزان",
+   "wilaya": "48",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770964059",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770964017",
+    "0770964059"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "65576b7a-7ebf-40c1-98c3-95c06ea1cfc9",
+   "name": "Hub Timimoune 49 مكتب تيميمون",
+   "wilaya": "49",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0658504936"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "7d6e7a8c-c5b0-4495-8271-fcf24efd3d7d",
+   "name": "Hub Ouled Djellal 51 مكتب أولاد جلال",
+   "wilaya": "51",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0770016308",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0770764905",
+    "0770016308"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "ca3a013d-2542-4499-80d3-700c2216dd52",
+   "name": "Hub Beni Abbes 52 مكتب بني عباس",
+   "wilaya": "52",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0662566702"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "9e9f8b08-b795-447d-90e8-274932a8249f",
+   "name": "Hub In Salah 53 مكتب عين صالح",
+   "wilaya": "53",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770994803"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "03f347ec-466e-4421-943b-418b92aa121f",
+   "name": "Hub In Guezzam 54 مكتب عين قزام",
+   "wilaya": "54",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0770994606"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "f1d6e8c1-b444-4ef7-ad10-3332d57d6be8",
+   "name": "Hub Touggourt 55 مكتب تقرت",
+   "wilaya": "55",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0795815886",
+    "0660977085"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "15ec1f9a-1cef-428a-b028-5e1a7e1685a6",
+   "name": "Hub El Meghaier 57 مكتب المغير",
+   "wilaya": "57",
+   "type": "sorting-center-hub",
+   "pickupPoint": false,
+   "phone": null,
+   "confidence": "probably",
+   "use": false,
+   "zrNumbers": [
+    "0783070809"
+   ],
+   "source": "ZR office list only (no public listing with a phone to compare)"
+  },
+  {
+   "hubId": "9c3871c5-8f07-4a07-976d-44ebe70717ab",
+   "name": "Hub Menea 58 مكتب المنيعة",
+   "wilaya": "58",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": "0652778369",
+   "confidence": "sure",
+   "use": true,
+   "zrNumbers": [
+    "0652778396",
+    "0652778369"
+   ],
+   "source": "ZR office list + same number on the Google Maps listing of this office"
+  },
+  {
+   "hubId": "aebfef39-9292-4e28-aa1f-65d274d1f8c1",
+   "name": "Hub Ain El Beida04مكتب عين البيضاء",
+   "wilaya": "04",
+   "type": "hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "no",
+   "use": false,
+   "zrNumbers": [
+    "0698631234",
+    "0660737474"
+   ],
+   "source": "ZR says 0660737474, the public listing at the office says 0660737478 (one digit apart)"
+  },
+  {
+   "hubId": "da659108-041c-409e-abb9-ef145cca86a1",
+   "name": "Oum El Bouaghi04مكتب أم بواقي",
+   "wilaya": "04",
+   "type": "sorting-center-hub",
+   "pickupPoint": true,
+   "phone": null,
+   "confidence": "no",
+   "use": false,
+   "zrNumbers": [
+    "0698631234",
+    "0672961016"
+   ],
+   "source": "the public listing at the office shows 0770548846, which ZR does not list"
+  }
+ ]
+}

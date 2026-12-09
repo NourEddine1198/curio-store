@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { SHIP_RANK } from "@/lib/order-status";
 import zrOffices from "@/data/zr-offices.json";
+import zrOfficePhones from "@/data/zr-office-phones.json";
 import type { TrackingInfo } from "@/lib/carrier/types";
 import { toInternationalDZ } from "@/lib/carrier/zr-client";
 import { sendTelegram } from "@/lib/telegram";
@@ -77,6 +78,46 @@ export const TEMPLATES: Record<NotifyKind, { name: string; lang: string; body: s
   },
 };
 
+// The same three updates, with the phone number of the ZR office that
+// delivers the parcel (ZR never gives us the driver's). Used ONLY when the
+// parcel's office has a checked number (src/data/zr-office-phones.json,
+// use=true) AND the kind is listed in WHATSAPP_OFFICE_PHONE_KINDS. Every other
+// parcel gets the template above, word for word as before. Meta must approve
+// these three before the switch is set: until then, a send would fail.
+// The number is never called the driver's: «رقم الليفرور» stays with a real
+// driver number only.
+export type OfficeKind = "out_for_delivery" | "ready_for_pickup" | "problem";
+export const OFFICE_KINDS: OfficeKind[] = ["out_for_delivery", "ready_for_pickup", "problem"];
+export const OFFICE_TEMPLATES: Record<OfficeKind, { name: string; lang: string; body: string }> = {
+  // {{3}} = the office's number
+  out_for_delivery: {
+    name: "delivery_out_for_delivery_office",
+    lang: "ar_MA",
+    body: "السلام عليكم {{1}} 👋\nالكوموند تاعك {{2}} راهي عند الليفرور اليوم وراهو جاي في الطريق لعندك 🚚\nمن فضلك خلي تيليفونك قدامك، الليفرور راح يعيطلك باش يسلملك الأمانة تاعك.\n☎️ عندك سؤال على التوصيل؟ عيط لمكتب ZR Express تاع منطقتك: {{3}}\nبصحتك مسبقاً! ❤️",
+  },
+  // {{3}} = map link (as today), {{4}} = the office's number
+  ready_for_pickup: {
+    name: "delivery_ready_for_pickup_office",
+    lang: "ar_MA",
+    body: "السلام عليكم {{1}} 👋\nالكوموند تاعك ({{2}}) راهي وصلت لمكتب ZR Express وراهي تستنى فيك! 📦✅\nتقدر تروح تجيبها وقتاش ما حبيت.\n📍 موقع المكتب على Google Maps:\n{{3}}\n☎️ رقم المكتب: {{4}}\nروح جيبها في أقرب وقت. شكراً على ثقتك! ✨",
+  },
+  // {{3}} = the reason (as today), {{4}} = the office's number
+  problem: {
+    name: "delivery_problem_office",
+    lang: "ar_MA",
+    body: "السلام عليكم {{1}} 👋\nالليفرور قالنا بلي كاين مشكل صغير في تسليم الطلبية تاعك ({{2}}).\nالسبب: {{3}} ⚠️\nجاوبنا على هذا الميساج باش نريڤلو الحالة مع بعض 🤝\nولا عيط ديريكت لمكتب ZR Express لي يوصل لمنطقتك: {{4}}\nشكراً على تفهمك! ✨",
+  },
+};
+
+function isOfficeKind(kind: NotifyKind): kind is OfficeKind {
+  return (OFFICE_KINDS as string[]).includes(kind);
+}
+
+/** Every template name an update of this kind may go out under. */
+function templateNamesFor(kind: NotifyKind): string[] {
+  return isOfficeKind(kind) ? [TEMPLATES[kind].name, OFFICE_TEMPLATES[kind].name] : [TEMPLATES[kind].name];
+}
+
 /** How a sent update reads in the inbox list (the full text is in the thread). */
 const KIND_PREVIEW: Record<NotifyKind, string> = {
   picked_up: "picked up",
@@ -117,6 +158,19 @@ export function enabledKinds(): Set<NotifyKind> {
   if (!raw) return new Set(ALL_KINDS);
   return new Set(
     raw.split(",").map((s) => s.trim()).filter((s): s is NotifyKind => (ALL_KINDS as string[]).includes(s))
+  );
+}
+
+/**
+ * WHATSAPP_OFFICE_PHONE_KINDS="out_for_delivery,ready_for_pickup,problem"
+ * switches the office-number versions on, kind by kind. Empty (the default)
+ * = off: every message stays exactly as before.
+ */
+export function officePhoneKinds(): Set<OfficeKind> {
+  const raw = (process.env.WHATSAPP_OFFICE_PHONE_KINDS || "").trim();
+  if (!raw) return new Set();
+  return new Set(
+    raw.split(",").map((s) => s.trim()).filter((s): s is OfficeKind => (OFFICE_KINDS as string[]).includes(s))
   );
 }
 
@@ -225,8 +279,64 @@ export function driverPhoneText(raw: string | null | undefined): string {
   return intl ? `0${intl.slice(4)}` : "هو اللي راح يعيطلك";
 }
 
+// ─── The office's phone number ──────────────────────────────
+type OfficePhoneRow = { hubId: string; wilaya: string | null; phone: string | null; use: boolean };
+let officePhoneIndex: Map<string, { phone: string; wilaya: string }> | null = null;
+
+/**
+ * The checked phone number of a ZR office, as "0XXXXXXXXX". null = we have no
+ * number we are sure of (unknown office, a number only ZR's list gives, or one
+ * the office's public listing contradicts), or the office is not in the
+ * customer's wilaya (a parcel ZR still shows at a sorting centre elsewhere
+ * would hand a Médéa customer a Blida number). A missed number is fine; a
+ * wrong person is not.
+ */
+export function officePhoneFor(hubId: string | null | undefined, customerWilaya: string | null | undefined): string | null {
+  if (!hubId || !customerWilaya) return null;
+  if (!officePhoneIndex) {
+    officePhoneIndex = new Map();
+    for (const o of (zrOfficePhones as unknown as { offices: OfficePhoneRow[] }).offices) {
+      if (!o.use || !o.phone || !o.wilaya) continue;
+      const intl = toInternationalDZ(o.phone);
+      if (intl) officePhoneIndex.set(o.hubId, { phone: `0${intl.slice(4)}`, wilaya: o.wilaya.padStart(2, "0") });
+    }
+  }
+  const hit = officePhoneIndex.get(hubId);
+  return hit && hit.wilaya === String(customerWilaya).trim().padStart(2, "0") ? hit.phone : null;
+}
+
+/**
+ * The ZR office a customer should call about this update.
+ *  - out for delivery (home): the office the parcel is in now: its driver carries it.
+ *  - ready at the office: the office it waits in (the one the map pin shows).
+ *  - problem: home = the office that tried to deliver; office order = the office it waits in.
+ * Proven on our parcels (9 Dec 2026): every attempt, retries included, left
+ * from the office ZR reports the parcel in, and that office delivered it.
+ */
+export function officeHubFor(
+  kind: NotifyKind,
+  info: Pick<TrackingInfo, "carrier" | "currentHubId" | "destinationHubId">,
+  officeHubId: string | null | undefined,
+  atOffice: boolean
+): string | null {
+  if (info.carrier !== "zrexpress") return null;
+  const waitsIn = info.destinationHubId ?? officeHubId ?? null;
+  if (kind === "ready_for_pickup") return waitsIn;
+  if (kind === "out_for_delivery") return atOffice ? null : info.currentHubId ?? null;
+  if (kind === "problem") return atOffice ? waitsIn : info.currentHubId ?? null;
+  return null;
+}
+
+function fill(body: string, params: string[]): string {
+  return body.replace(/\{\{(\d)\}\}/g, (_, n) => params[Number(n) - 1] ?? "");
+}
+
 export function renderTemplate(kind: NotifyKind, params: string[]): string {
-  return TEMPLATES[kind].body.replace(/\{\{(\d)\}\}/g, (_, n) => params[Number(n) - 1] ?? "");
+  return fill(TEMPLATES[kind].body, params);
+}
+
+export function renderOfficeTemplate(kind: OfficeKind, params: string[]): string {
+  return fill(OFFICE_TEMPLATES[kind].body, params);
 }
 
 /** Algiers calendar day (UTC+1, no DST) — the unit for "once per day". */
@@ -273,7 +383,7 @@ export async function queueDeliveryUpdate(
     if (o.status !== "AT_STOPDESK") return "moved-back";
     const [laterStep, laterUpdate] = await Promise.all([
       db.orderEvent.findFirst({ where: { orderId: o.id, kind: "status", status: { in: PAST_PICKUP } }, select: { id: true } }),
-      db.waMessage.findFirst({ where: { orderId: o.id, sentBy: "system", templateName: { not: TEMPLATES[kind].name } }, select: { id: true } }),
+      db.waMessage.findFirst({ where: { orderId: o.id, sentBy: "system", templateName: { notIn: templateNamesFor(kind) } }, select: { id: true } }),
     ]);
     if (laterStep || laterUpdate) return "moved-back";
   }
@@ -295,7 +405,7 @@ export async function queueDeliveryUpdate(
       where: { id: o.id },
       select: {
         orderNumber: true, customerName: true, customerPhone: true, createdAt: true, deliveryType: true,
-        officeHubId: true, officeName: true, officeCommune: true, wilayaName: true,
+        officeHubId: true, officeName: true, officeCommune: true, wilayaName: true, wilayaCode: true,
         items: { select: { quantity: true, product: { select: { name: true } } } },
       },
     }),
@@ -341,7 +451,26 @@ export async function queueDeliveryUpdate(
 
   const params = [cleanParam(order.customerName, 60), cleanParam(productText(order.items), 120)];
   if (third) params.push(cleanParam(third, 200));
-  const t = TEMPLATES[kind];
+  let t = TEMPLATES[kind];
+  let body = renderTemplate(kind, params);
+
+  // The office-number version: only when it is switched on for this kind AND
+  // the parcel's office has a number we are sure of. Anything else = the
+  // template above, unchanged. A real driver number (ZR has never sent one)
+  // keeps the driver template, which is what «رقم الليفرور» promises.
+  let officeHub: string | null = null;
+  if (isOfficeKind(kind) && officePhoneKinds().has(kind)) {
+    const hub = officeHubFor(kind, info, order.officeHubId, atOffice);
+    const phone = officePhoneFor(hub, order.wilayaCode);
+    const realDriver = kind === "out_for_delivery" && !!toInternationalDZ(info.driverPhone);
+    if (phone && !realDriver) {
+      if (kind === "out_for_delivery") params[2] = cleanParam(phone, 20); // {{3}} = the office's number
+      else params.push(cleanParam(phone, 20)); // {{4}} = the office's number
+      t = OFFICE_TEMPLATES[kind];
+      body = renderOfficeTemplate(kind, params);
+      officeHub = hub;
+    }
+  }
 
   try {
     await db.waMessage.create({
@@ -349,9 +478,9 @@ export async function queueDeliveryUpdate(
         phone: dest ?? "-",
         direction: "out",
         type: "template",
-        body: renderTemplate(kind, params),
+        body,
         templateName: t.name,
-        payload: { kind, lang: t.lang, params, orderNumber: order.orderNumber, test: testMode },
+        payload: { kind, lang: t.lang, params, orderNumber: order.orderNumber, test: testMode, ...(officeHub ? { officeHub } : {}) },
         orderId: o.id,
         notifyKey,
         sentBy: "system",
@@ -553,38 +682,70 @@ export interface SampleResult {
   error?: string;
 }
 
-export async function sendTemplateSamples(): Promise<
+/**
+ * office=false: the five templates, as customers get them today.
+ * office=true: the three office-number versions (works once Meta has
+ * approved them, whatever WHATSAPP_OFFICE_PHONE_KINDS says: this is how the
+ * owner checks them on his own phone before switching them on).
+ */
+export async function sendTemplateSamples(opts: { office?: boolean } = {}): Promise<
   { ok: true; to: string; results: SampleResult[] } | { ok: false; error: string; status: number }
 > {
   if (!waConfigured()) return { ok: false, error: "The WhatsApp keys are not set on Netlify yet.", status: 503 };
   const to = testPhone();
   if (!to) return { ok: false, error: "WHATSAPP_TEST_PHONE is not set (or is not a mobile number).", status: 503 };
-  const last = await readStamp("waSampleSentAt");
+  // A real Algiers office with real GPS (and, for the office samples, a
+  // checked phone number: the pin and the number are the same office).
+  const wilayas = (zrOffices as unknown as { wilayas: Record<string, { offices?: OfficeRow[] }> }).wilayas;
+  const algiers = (wilayas["16"]?.offices ?? []).filter((x) => typeof x.coordinates?.lat === "number");
+  const algiersOffice = (opts.office ? algiers.find((x) => officePhoneFor(x.hubId, "16")) : null) ?? algiers[0];
+  const officePhone = officePhoneFor(algiersOffice?.hubId, "16");
+  if (opts.office && !officePhone) return { ok: false, error: "No Algiers office with a checked number in zr-office-phones.json.", status: 500 };
+
+  const stampKey = opts.office ? "waOfficeSampleSentAt" : "waSampleSentAt";
+  const last = await readStamp(stampKey);
   if (last && Date.now() - new Date(last).getTime() < SAMPLE_GAP_MS) {
     return { ok: false, error: "Samples were sent less than 10 minutes ago. Check the test phone first.", status: 429 };
   }
-  await writeStamp("waSampleSentAt", new Date().toISOString());
-
-  // A real office with real GPS (the first one listed for Algiers).
-  const wilayas = (zrOffices as unknown as { wilayas: Record<string, { offices?: OfficeRow[] }> }).wilayas;
-  const algiersOffice = (wilayas["16"]?.offices ?? []).find((x) => typeof x.coordinates?.lat === "number");
+  await writeStamp(stampKey, new Date().toISOString());
   const name = "تجربة";
   const product = "ركّبني";
-  const third: Record<NotifyKind, string | null> = {
-    picked_up: null,
-    out_for_delivery: driverPhoneText(null),
-    ready_for_pickup: mapLinkFor(algiersOffice?.hubId, { officeName: "Alger" }),
-    problem: problemReason({ rawSituation: "Ne répond pas 1", attempts: [], status: "" }),
-    delivered: null,
-  };
+  const mapLink = mapLinkFor(algiersOffice?.hubId, { officeName: "Alger" });
+  const reason = problemReason({ rawSituation: "Ne répond pas 1", attempts: [], status: "" });
+
+  type Sample = { kind: NotifyKind; name: string; lang: string; params: string[]; body: string };
+  const samples: Sample[] = [];
+  if (opts.office && officePhone) {
+    const third: Record<OfficeKind, string[]> = {
+      out_for_delivery: [officePhone],
+      ready_for_pickup: [mapLink, officePhone],
+      problem: [reason ?? "", officePhone],
+    };
+    for (const kind of OFFICE_KINDS) {
+      const params = [name, product, ...third[kind]].map((x) => cleanParam(x, 200));
+      const t = OFFICE_TEMPLATES[kind];
+      samples.push({ kind, name: t.name, lang: t.lang, params, body: renderOfficeTemplate(kind, params) });
+    }
+  } else {
+    const third: Record<NotifyKind, string | null> = {
+      picked_up: null,
+      out_for_delivery: driverPhoneText(null),
+      ready_for_pickup: mapLink,
+      problem: reason,
+      delivered: null,
+    };
+    for (const kind of ALL_KINDS) {
+      const params = [name, product, ...(third[kind] ? [third[kind] as string] : [])].map((x) => cleanParam(x, 200));
+      const t = TEMPLATES[kind];
+      samples.push({ kind, name: t.name, lang: t.lang, params, body: renderTemplate(kind, params) });
+    }
+  }
 
   const results: SampleResult[] = [];
-  for (const kind of ALL_KINDS) {
-    const t = TEMPLATES[kind];
-    const params = [name, product, ...(third[kind] ? [third[kind] as string] : [])].map((x) => cleanParam(x, 200));
+  for (const { kind, params, body, ...t } of samples) {
     const row = await db.waMessage.create({
       data: {
-        phone: to, direction: "out", type: "template", body: renderTemplate(kind, params), templateName: t.name,
+        phone: to, direction: "out", type: "template", body, templateName: t.name,
         payload: { kind, lang: t.lang, params, sample: true }, sentBy: "sample", status: "sending", attempts: 1, claimedAt: new Date(),
       },
       select: { id: true },

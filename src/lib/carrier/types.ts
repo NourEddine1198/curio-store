@@ -57,6 +57,12 @@ export interface TrackingInfo extends EcotrackTrackingInfo {
   customerPhone?: string | null;
   /** ZR only: the office the customer collects from (stop-desk parcels). */
   destinationHubId?: string | null;
+  /**
+   * ZR only: the office the parcel is in right now. When ZR says "out for
+   * delivery", this is the office whose driver carries it (true for every
+   * home parcel of ours, 47 of 47 on 9 Dec 2026).
+   */
+  currentHubId?: string | null;
 }
 
 export interface CreateResult {

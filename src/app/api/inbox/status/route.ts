@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/wa-admin";
 import { waConfigured } from "@/lib/whatsapp";
-import { enabledKinds, notifyMode, testPhone } from "@/lib/whatsapp-notify";
+import { enabledKinds, notifyMode, officePhoneKinds, testPhone } from "@/lib/whatsapp-notify";
 import { telegramConfigured } from "@/lib/telegram";
 
 // GET /api/inbox/status — the health strip on /inbox: is everything wired,
@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       mode: notifyMode(),
       kinds: Array.from(enabledKinds()),
+      officeKinds: Array.from(officePhoneKinds()),
       config: {
         whatsappKeys: waConfigured(),
         appSecret: Boolean(process.env.WHATSAPP_APP_SECRET),

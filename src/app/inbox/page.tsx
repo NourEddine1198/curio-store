@@ -66,6 +66,8 @@ interface Thread {
 interface Status {
   mode: "off" | "test" | "on";
   kinds: string[];
+  /** kinds that carry the ZR office's number (WHATSAPP_OFFICE_PHONE_KINDS); empty = off */
+  officeKinds?: string[];
   config: { whatsappKeys: boolean; appSecret: boolean; verifyToken: boolean; testPhone: boolean; telegram: boolean };
   week: Record<string, number>;
   lastFailed: { template: string | null; error: string | null; at: string; orderNumber: number | null }[];
@@ -78,6 +80,9 @@ const KIND_LABEL: Record<string, string> = {
   delivery_ready_for_pickup: "Delivery update: ready at the office",
   delivery_problem: "Delivery update: problem",
   delivery_completed: "Delivery update: delivered",
+  delivery_out_for_delivery_office: "Delivery update: out for delivery (office number)",
+  delivery_ready_for_pickup_office: "Delivery update: ready at the office (office number)",
+  delivery_problem_office: "Delivery update: problem (office number)",
 };
 
 // Algiers is UTC+1 all year.
@@ -532,17 +537,22 @@ const SAMPLE_LABEL: Record<string, string> = {
 
 function StatusPanel({ s, api, onSent }: { s: Status; api: (path: string, init?: RequestInit) => Promise<Response>; onSent: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [busyOffice, setBusyOffice] = useState(false);
   const [result, setResult] = useState<{ error?: string; results?: { kind: string; ok: boolean; error?: string }[] } | null>(null);
   const flag = (ok: boolean, label: string) => (
     <span className={ok ? "ib-good" : "ib-bad"}>{ok ? "✓" : "✗"} {label}</span>
   );
-  async function sendSamples() {
+  async function sendSamples(office = false) {
     if (busy) return;
-    if (!window.confirm("Send one of each of the 5 delivery updates to the TEST phone?")) return;
+    const ask = office
+      ? "Send the 3 office-number updates to the TEST phone? (Meta must have approved them, or they fail.)"
+      : "Send one of each of the 5 delivery updates to the TEST phone?";
+    if (!window.confirm(ask)) return;
     setBusy(true);
+    setBusyOffice(office);
     setResult(null);
     try {
-      const res = await api("/api/inbox/samples", { method: "POST" });
+      const res = await api(office ? "/api/inbox/samples?office=1" : "/api/inbox/samples", { method: "POST" });
       const j = await res.json().catch(() => ({}));
       setResult(res.ok ? { results: j.results } : { error: j.error || `HTTP ${res.status}` });
       onSent();
@@ -560,6 +570,10 @@ function StatusPanel({ s, api, onSent }: { s: Status; api: (path: string, init?:
           {s.mode === "on" ? "ON: customers get them" : s.mode === "test" ? "TEST: only the test phone gets them" : "OFF: nothing is sent"}
         </span>
         <span className="ib-muted">({s.kinds.length === 5 ? "all 5 messages" : s.kinds.join(", ")})</span>
+      </div>
+      <div className="ib-status-row">
+        <b>ZR office number:</b>
+        <span>{s.officeKinds?.length ? `ON for ${s.officeKinds.join(", ")} (offices with a checked number)` : "OFF: the messages say «هو اللي راح يعيطلك» as before"}</span>
       </div>
       <div className="ib-status-row">
         {flag(s.config.whatsappKeys, "WhatsApp keys")}
@@ -587,8 +601,11 @@ function StatusPanel({ s, api, onSent }: { s: Status; api: (path: string, init?:
         </div>
       )}
       <div className="ib-samples">
-        <button className="ib-btn ib-sm" disabled={busy || !s.config.whatsappKeys || !s.config.testPhone} onClick={sendSamples}>
-          {busy ? "Sending…" : "Send all 5 sample updates to the test phone"}
+        <button className="ib-btn ib-sm" disabled={busy || !s.config.whatsappKeys || !s.config.testPhone} onClick={() => sendSamples()}>
+          {busy && !busyOffice ? "Sending…" : "Send all 5 sample updates to the test phone"}
+        </button>
+        <button className="ib-btn ib-sm" disabled={busy || !s.config.whatsappKeys || !s.config.testPhone} onClick={() => sendSamples(true)}>
+          {busy && busyOffice ? "Sending…" : "Send the 3 office-number samples"}
         </button>
         <span className="ib-muted">Checks every message&apos;s words, driver line and map pin before customers get them. Test phone only.</span>
         {result?.error && <div className="ib-err">{result.error}</div>}
